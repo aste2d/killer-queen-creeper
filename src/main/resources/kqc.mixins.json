@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "uk.aste.kqc.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CreeperMixin",
+    "LivingEntityMixin",
+    "MobConversionMixin",
+    "AdvancementLayoutMixin",
+    "PlayerManagerMixin",
+    "PlayerAccessMixin",
+    "AdvancementLanguageMixin",
+    "AccessCommandsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

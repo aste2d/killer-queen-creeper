@@ -1,0 +1,19 @@
+{
+  "parent": "aste:loaded/killer_queen_creeper",
+  "display": {
+    "icon": {
+      "id": "minecraft:water_bucket"
+    },
+    "title": "Take the Plunge",
+    "description": "After a creeper marks you, enter water to take less damage when the mark detonates.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

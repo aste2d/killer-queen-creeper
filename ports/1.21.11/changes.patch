@@ -1,0 +1,72 @@
+--- a/build.gradle
++++ b/build.gradle
+@@ -1,11 +1,11 @@
+ plugins { id 'fabric-loom' version '1.14.10' }
+-version = '1.7.45+1.21.10'
++version = '1.7.45+1.21.11'
+ group = 'uk.aste'
+ dependencies {
+-    include modImplementation("net.fabricmc.fabric-api:fabric-api-base:1.0.0+14b92d896f")
+-    include modImplementation('net.fabricmc.fabric-api:fabric-resource-loader-v0:3.3.1+d4d4122a6f')
+-    minecraft 'com.mojang:minecraft:1.21.10'
+-    mappings 'net.fabricmc:yarn:1.21.10+build.3:v2'
++    include modImplementation("net.fabricmc.fabric-api:fabric-api-base:1.0.5+4ebb5c083e")
++    include modImplementation('net.fabricmc.fabric-api:fabric-resource-loader-v1:1.0.10+78c8b4663e')
++    minecraft 'com.mojang:minecraft:1.21.11'
++    mappings 'net.fabricmc:yarn:1.21.11+build.6:v2'
+     modImplementation 'net.fabricmc:fabric-loader:0.16.14'
+ }
+ java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+--- a/src/main/java/uk/aste/kqc/MarkDetonation.java
++++ b/src/main/java/uk/aste/kqc/MarkDetonation.java
+@@ -72,7 +72,7 @@
+                 double distance = Math.min(radius, Math.sqrt(target.squaredDistanceTo(origin)));
+                 target.takeKnockback(0.25 + 0.65 * (1 - distance / radius),
+                     pushFrom.x - target.getX(), pushFrom.z - target.getZ());
+-                target.velocityModified = true;
++                target.velocityDirty = true;
+             }
+             if (++count == rule.limit()) break;
+         }
+--- a/src/main/java/uk/aste/kqc/mixin/AccessCommandsMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/AccessCommandsMixin.java
+@@ -162,7 +162,7 @@
+ 
+     @Unique private static boolean kqc$isAdmin(ServerCommandSource source) {
+         return source.getEntity() instanceof ServerPlayerEntity player
+-            ? AnnouncementSettings.isOp(player) : source.hasPermissionLevel(2);
++            ? AnnouncementSettings.isOp(player) : CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK).test(source);
+     }
+ 
+     @Unique private static int kqc$creeperExplosion(ServerCommandSource source, boolean enabled) {
+--- a/src/main/java/uk/aste/kqc/mixin/CreeperMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/CreeperMixin.java
+@@ -68,7 +68,7 @@
+                     RaycastContext.FluidHandling.NONE, creeper)).getType() != HitResult.Type.MISS) continue;
+             target.takeKnockback(0.25 + 0.65 * (1 - distance / radius),
+                 creeper.getX() - target.getX(), creeper.getZ() - target.getZ());
+-            target.velocityModified = true;
++            target.velocityDirty = true;
+             float damage = 0;
+             if (power > 0 && distance <= 2 * power) {
+                 float exposure = ExplosionImpl.calculateReceivedDamage(creeper.getEntityPos(), target);
+--- a/src/main/resources/fabric.mod.json
++++ b/src/main/resources/fabric.mod.json
+@@ -1,7 +1,7 @@
+ {
+   "schemaVersion": 1,
+   "id": "kqc",
+-  "version": "1.7.45+1.21.10",
++  "version": "1.7.45+1.21.11",
+   "name": "Killer Queen Creeper",
+   "description": "Creepers leave a timed mark that milk can disarm.",
+   "environment": "server",
+@@ -10,7 +10,7 @@
+   ],
+   "depends": {
+     "fabricloader": ">=0.16.14",
+-    "minecraft": "1.21.10",
++    "minecraft": "1.21.11",
+     "java": ">=21"
+   },
+   "authors": [

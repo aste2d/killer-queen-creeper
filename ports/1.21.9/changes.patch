@@ -1,0 +1,328 @@
+--- a/build.gradle
++++ b/build.gradle
+@@ -1,11 +1,11 @@
+-plugins { id 'fabric-loom' version '1.11.8' }
+-version = '1.7.45+1.21.8'
++plugins { id 'fabric-loom' version '1.14.10' }
++version = '1.7.45+1.21.9'
+ group = 'uk.aste'
+ dependencies {
+-    include modImplementation("net.fabricmc.fabric-api:fabric-api-base:0.5.0+cd8c0daa2c")
+-    include modImplementation('net.fabricmc.fabric-api:fabric-resource-loader-v0:3.1.12+020423442c')
+-    minecraft 'com.mojang:minecraft:1.21.8'
+-    mappings 'net.fabricmc:yarn:1.21.8+build.1:v2'
++    include modImplementation("net.fabricmc.fabric-api:fabric-api-base:1.0.0+14b92d897d")
++    include modImplementation('net.fabricmc.fabric-api:fabric-resource-loader-v0:3.2.2+3388a3b27d')
++    minecraft 'com.mojang:minecraft:1.21.9'
++    mappings 'net.fabricmc:yarn:1.21.9+build.1:v2'
+     modImplementation 'net.fabricmc:fabric-loader:0.16.14'
+ }
+ java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+--- a/gradle/wrapper/gradle-wrapper.properties
++++ b/gradle/wrapper/gradle-wrapper.properties
+@@ -1,6 +1,6 @@
+ distributionBase=GRADLE_USER_HOME
+ distributionPath=wrapper/dists
+-distributionUrl=https\://services.gradle.org/distributions/gradle-8.14.3-bin.zip
++distributionUrl=https\://services.gradle.org/distributions/gradle-9.2.1-bin.zip
+ zipStoreBase=GRADLE_USER_HOME
+ zipStorePath=wrapper/dists
+-distributionSha256Sum=bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531
++distributionSha256Sum=72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f
+--- a/src/main/java/uk/aste/kqc/AnnouncementSettings.java
++++ b/src/main/java/uk/aste/kqc/AnnouncementSettings.java
+@@ -140,7 +140,7 @@
+     }
+ 
+     public static boolean isOp(ServerPlayerEntity player) {
+-        return player.getWorld().getServer().getPlayerManager().isOperator(player.getGameProfile());
++        return player.getEntityWorld().getServer().getPlayerManager().isOperator(player.getPlayerConfigEntry());
+     }
+ 
+     public boolean creeperExplosion() { return creeperMode == CreeperMode.BOTH; }
+--- a/src/main/java/uk/aste/kqc/BlastShield.java
++++ b/src/main/java/uk/aste/kqc/BlastShield.java
+@@ -19,7 +19,7 @@
+         var origin = source.getPosition();
+         double angle = Math.PI;
+         if (origin != null) {
+-            var delta = origin.subtract(target.getPos());
++            var delta = origin.subtract(target.getEntityPos());
+             var direction = new Vec3d(delta.x, 0, delta.z).normalize();
+             var facing = target.getRotationVector(0, target.getHeadYaw());
+             angle = Math.acos(MathHelper.clamp(direction.dotProduct(facing), -1, 1));
+--- a/src/main/java/uk/aste/kqc/ChargedMark.java
++++ b/src/main/java/uk/aste/kqc/ChargedMark.java
+@@ -14,7 +14,7 @@
+ 
+     public static void strike(ServerWorld world, LivingEntity target) {
+         var bolt = new LightningEntity(EntityType.LIGHTNING_BOLT, world);
+-        bolt.refreshPositionAfterTeleport(target.getPos());
++        bolt.refreshPositionAfterTeleport(target.getEntityPos());
+         world.spawnEntity(bolt);
+     }
+ 
+--- a/src/main/java/uk/aste/kqc/HearingAccess.java
++++ b/src/main/java/uk/aste/kqc/HearingAccess.java
+@@ -178,7 +178,7 @@
+     }
+ 
+     public void policies(ServerPlayerEntity player) {
+-        var settings = AnnouncementSettings.get(player.getWorld().getServer());
++        var settings = AnnouncementSettings.get(player.getEntityWorld().getServer());
+         player.sendMessage(Text.empty().append(policy(false, settings.mode(false))).append("\n")
+             .append(policy(true, settings.mode(true))), false);
+     }
+@@ -215,7 +215,7 @@
+     }
+ 
+     public static void award(ServerPlayerEntity player, Identifier id) {
+-        var advancement = player.getWorld().getServer().getAdvancementLoader().get(id);
++        var advancement = player.getEntityWorld().getServer().getAdvancementLoader().get(id);
+         if (advancement != null) player.getAdvancementTracker().grantCriterion(advancement, "complete");
+     }
+ 
+--- a/src/main/java/uk/aste/kqc/MarkDetonation.java
++++ b/src/main/java/uk/aste/kqc/MarkDetonation.java
+@@ -30,7 +30,7 @@
+         float power = charged ? 6F : 3F;
+         boolean skip = false;
+         if (blast.enabled() || boltTransfer) {
+-            var origin = carrier.getPos();
++            var origin = carrier.getEntityPos();
+             var vanilla = new ExplosionBehavior();
+             var preview = new ExplosionImpl(world, null, null, vanilla, origin, power, false, Explosion.DestructionType.KEEP);
+             var targets = world.getEntitiesByClass(LivingEntity.class, carrier.getBoundingBox().expand(power * 2),
+@@ -39,7 +39,7 @@
+             if (blast.enabled() && transfer(targets, origin, origin, blast, charged, electrified, preview, vanilla) && blast.skip()) return;
+             if (boltTransfer) {
+                 for (var target : targets) {
+-                    Vec3d p = target.getPos();
++                    Vec3d p = target.getEntityPos();
+                     var area = new Box(p.x - 3, p.y - 3, p.z - 3, p.x + 3, p.y + 9, p.z + 3);
+                     var hit = world.getEntitiesByClass(LivingEntity.class, area, e -> eligible(e, carrier));
+                     if (transfer(hit, p, origin, bolt, charged, electrified, preview, vanilla) && bolt.skip()) skip = true;
+@@ -52,7 +52,7 @@
+         boolean wet = carrier.isTouchingWater();
+         if (wet && carrier instanceof ServerPlayerEntity player) HearingAccess.award(player, HearingAccess.WATER);
+         var behavior = new MarkExplosionBehavior(carrier, damage, wet, victimBolts && !boltTransfer);
+-        world.createExplosion(null, null, behavior, carrier.getPos(), power, false,
++        world.createExplosion(null, null, behavior, carrier.getEntityPos(), power, false,
+             !wet && settings.griefing() ? World.ExplosionSourceType.MOB : World.ExplosionSourceType.NONE);
+         behavior.strikeTargets(world);
+     }
+--- a/src/main/java/uk/aste/kqc/PackSetting.java
++++ b/src/main/java/uk/aste/kqc/PackSetting.java
+@@ -65,7 +65,7 @@
+     }
+ 
+     boolean active(ServerPlayerEntity player) {
+-        var board = player.getWorld().getScoreboard();
++        var board = player.getEntityWorld().getScoreboard();
+         var obj = board.getNullableObjective(objective);
+         var score = obj == null ? null : board.getScore(holder(player), obj);
+         return score != null && score.getScore() != 0;
+@@ -73,7 +73,7 @@
+ 
+     void set(ServerPlayerEntity player, boolean enabled) {
+         if (global && !AnnouncementSettings.isOp(player)) return;
+-        var board = player.getWorld().getScoreboard();
++        var board = player.getEntityWorld().getScoreboard();
+         var obj = board.getNullableObjective(objective);
+         if (obj == null) obj = board.addObjective(objective, ScoreboardCriterion.DUMMY, Text.literal(objective),
+             ScoreboardCriterion.RenderType.INTEGER, false, null);
+--- a/src/main/java/uk/aste/kqc/SettingsMenu.java
++++ b/src/main/java/uk/aste/kqc/SettingsMenu.java
+@@ -38,7 +38,7 @@
+     }
+ 
+     static java.util.List<Project> projects(ServerPlayerEntity player) {
+-        var server = player.getWorld().getServer();
++        var server = player.getEntityWorld().getServer();
+         var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
+         var found = new java.util.TreeMap<Identifier, Project>();
+         var represented = new java.util.HashSet<String>();
+@@ -72,7 +72,7 @@
+         int page = Math.clamp(requested, 1, pages);
+         var menu = menuText();
+         boolean op = AnnouncementSettings.isOp(player);
+-        var settings = AnnouncementSettings.get(player.getWorld().getServer());
++        var settings = AnnouncementSettings.get(player.getEntityWorld().getServer());
+         menu.append(Text.literal(lang.local("Client Settings", "个人设置", "個人設定", "個人設定")).formatted(HEADING, Formatting.BOLD));
+         toggle(menu, lang, lang.hearingLabel, HearingAccess.ACCESSIBILITY, player.getCommandTags().contains(HearingAccess.TAG));
+         toggle(menu, lang, lang.dismissLabel(), "/aste dismiss", player.getCommandTags().contains(HearingAccess.DISMISSED));
+@@ -83,7 +83,7 @@
+                 option(menu, lang.presetLabel(preset), "/aste announcement show " + preset.id(), settings.matches(preset));
+             }
+         }
+-        var resources = player.getWorld().getServer().getResourceManager();
++        var resources = player.getEntityWorld().getServer().getResourceManager();
+         var withSettings = PackSetting.available(resources, true).stream().map(PackSetting::project).collect(java.util.stream.Collectors.toSet());
+         var registered = projects.stream().map(e -> e.id()).collect(java.util.stream.Collectors.toSet());
+         int start = (page - 1) * PAGE_SIZE;
+@@ -128,7 +128,7 @@
+         var project = projects(player).stream().filter(e -> e.id().equals(id)).findFirst();
+         if (project.isEmpty()) { directory(player, 1); return; }
+         var lang = HearingAccess.of(player);
+-        var entries = PackSetting.available(player.getWorld().getServer().getResourceManager(), AnnouncementSettings.isOp(player))
++        var entries = PackSetting.available(player.getEntityWorld().getServer().getResourceManager(), AnnouncementSettings.isOp(player))
+             .stream().filter(e -> e.project().equals(id)).toList();
+         var menu = menuText();
+         menu.append(project.get().title().copy().formatted(HEADING, Formatting.BOLD));
+@@ -161,7 +161,7 @@
+ 
+     public static void show(ServerPlayerEntity player, int requestedPage) {
+         var lang = HearingAccess.of(player);
+-        var server = player.getWorld().getServer();
++        var server = player.getEntityWorld().getServer();
+         var settings = AnnouncementSettings.get(server);
+         boolean op = AnnouncementSettings.isOp(player);
+         var entries = PackSetting.available(server.getResourceManager(), op);
+@@ -221,7 +221,7 @@
+ 
+     public static int setEntry(ServerPlayerEntity player, Identifier id, boolean enabled) {
+         boolean op = AnnouncementSettings.isOp(player);
+-        var entries = PackSetting.available(player.getWorld().getServer().getResourceManager(), op);
++        var entries = PackSetting.available(player.getEntityWorld().getServer().getResourceManager(), op);
+         for (int i = 0; i < entries.size(); i++) {
+             var entry = entries.get(i);
+             if (entry.id().equals(id)) {
+--- a/src/main/java/uk/aste/kqc/mixin/CreeperMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/CreeperMixin.java
+@@ -28,7 +28,7 @@
+     @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "explode", at = @At(value = "FIELD",
+             target = "Lnet/minecraft/world/World$ExplosionSourceType;MOB:Lnet/minecraft/world/World$ExplosionSourceType;"))
+     private net.minecraft.world.World.ExplosionSourceType kqc$terrain(net.minecraft.world.World.ExplosionSourceType interaction) {
+-        var level = ((CreeperEntity)(Object)this).getWorld();
++        var level = ((CreeperEntity)(Object)this).getEntityWorld();
+         if (level instanceof ServerWorld world && !AnnouncementSettings.get(world.getServer()).griefing())
+             return net.minecraft.world.World.ExplosionSourceType.NONE;
+         return interaction;
+@@ -37,7 +37,7 @@
+     @Inject(method = "explode", at = @At("HEAD"), cancellable = true)
+     private void kqc$pulse(CallbackInfo callback) {
+         CreeperEntity creeper = (CreeperEntity)(Object)this;
+-        if (!(creeper.getWorld() instanceof ServerWorld world)) return;
++        if (!(creeper.getEntityWorld() instanceof ServerWorld world)) return;
+         var settings = AnnouncementSettings.get(world.getServer());
+         if (settings.creeperMode() == AnnouncementSettings.CreeperMode.VANILLA) return;
+         callback.cancel();
+@@ -52,7 +52,7 @@
+         float power = Math.max(0, explosionRadius) * (creeper.isCharged() ? 2F : 1F);
+         ExplosionBehavior behavior = new ExplosionBehavior();
+         // Geometry and damage source only. This explosion is never executed.
+-        ExplosionImpl original = new ExplosionImpl(world, creeper, null, behavior, creeper.getPos(),
++        ExplosionImpl original = new ExplosionImpl(world, creeper, null, behavior, creeper.getEntityPos(),
+             power, false, Explosion.DestructionType.KEEP);
+         var lightning = settings.lightning(AnnouncementSettings.Stage.CREEPER);
+         if (creeper.isCharged() && lightning.source()) ChargedMark.strike(world, creeper);
+@@ -71,7 +71,7 @@
+             target.velocityModified = true;
+             float damage = 0;
+             if (power > 0 && distance <= 2 * power) {
+-                float exposure = ExplosionImpl.calculateReceivedDamage(creeper.getPos(), target);
++                float exposure = ExplosionImpl.calculateReceivedDamage(creeper.getEntityPos(), target);
+                 damage = uk.aste.kqc.BlastShield.remainingDamage(target, original, behavior.calculateDamage(original, target, exposure));
+             }
+             var mark = (KillerQueen) target;
+@@ -84,7 +84,7 @@
+             if (creeper.isCharged() && lightning.victim()) ChargedMark.strike(world, target);
+         }
+         if (settings.creeperExplosion() && power > 0) {
+-            world.createExplosion(creeper, null, uk.aste.kqc.InitialExplosionBehavior.INSTANCE, creeper.getPos(), power, false,
++            world.createExplosion(creeper, null, uk.aste.kqc.InitialExplosionBehavior.INSTANCE, creeper.getEntityPos(), power, false,
+                 settings.griefing() ? net.minecraft.world.World.ExplosionSourceType.MOB : net.minecraft.world.World.ExplosionSourceType.NONE);
+         }
+         creeper.discard();
+--- a/src/main/java/uk/aste/kqc/mixin/LivingEntityMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/LivingEntityMixin.java
+@@ -31,7 +31,7 @@
+ abstract class LivingEntityMixin implements KillerQueen {
+     @Unique private long kqc$receivedTick = Long.MIN_VALUE;
+     @Unique private long kqc$chainBlockedUntil;
+-    @Unique private long kqc$now() { return kqc$entity().getWorld().getTime(); }
++    @Unique private long kqc$now() { return kqc$entity().getEntityWorld().getTime(); }
+     @Unique private int kqc$ticks;
+     @Unique private int kqc$duration = 200;
+     @Unique private boolean kqc$charged;
+@@ -63,14 +63,14 @@
+ 
+     @Unique private boolean kqc$applyMark(boolean charged, boolean electrified, float originalDamage) {
+         if (kqc$ticks > 0 || kqc$isImmune()) return false;
+-        kqc$duration = AnnouncementSettings.get(((ServerWorld)kqc$entity().getWorld()).getServer()).markSeconds() * 20;
++        kqc$duration = AnnouncementSettings.get(((ServerWorld)kqc$entity().getEntityWorld()).getServer()).markSeconds() * 20;
+         kqc$receivedTick = Long.MIN_VALUE;
+         kqc$ticks = kqc$duration;
+         kqc$charged = charged;
+         kqc$electrified = electrified;
+         kqc$originalDamage = originalDamage;
+         kqc$updateBar();
+-        kqc$beep((ServerWorld) kqc$entity().getWorld());
++        kqc$beep((ServerWorld) kqc$entity().getEntityWorld());
+         return true;
+     }
+ 
+@@ -156,7 +156,7 @@
+     private void kqc$tick(CallbackInfo ci) {
+         if (kqc$ticks == 0) return;
+         LivingEntity carrier = kqc$entity();
+-        if (!(carrier.getWorld() instanceof ServerWorld world)) return;
++        if (!(carrier.getEntityWorld() instanceof ServerWorld world)) return;
+         if (kqc$isImmune() || !carrier.isAlive() || carrier.isSpectator()
+                 || carrier instanceof ServerPlayerEntity player && player.isCreative()) {
+             kqc$disarm();
+--- a/src/main/java/uk/aste/kqc/mixin/PlayerAccessMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/PlayerAccessMixin.java
+@@ -25,7 +25,7 @@
+             return;
+         }
+         if (viewer.age % 4 != 0) return;
+-        var nearby = viewer.getWorld().getEntitiesByClass(LivingEntity.class,
++        var nearby = viewer.getEntityWorld().getEntitiesByClass(LivingEntity.class,
+             viewer.getBoundingBox().expand(KQC_NEARBY_RADIUS), target -> target != viewer && target.isAlive()
+                 && target.squaredDistanceTo(viewer) <= KQC_NEARBY_RADIUS * KQC_NEARBY_RADIUS
+                 && ((KillerQueen)target).kqc$markProgress() > 0);
+--- a/src/main/java/uk/aste/kqc/mixin/PlayerManagerMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/PlayerManagerMixin.java
+@@ -18,18 +18,10 @@
+ 
+ @Mixin(PlayerManager.class)
+ abstract class PlayerManagerMixin {
+-    @ModifyExpressionValue(method = "onPlayerConnect", at = @At(value = "INVOKE",
+-        target = "Lnet/minecraft/server/PlayerManager;loadPlayerData(Lnet/minecraft/server/network/ServerPlayerEntity;Lnet/minecraft/util/ErrorReporter;)Ljava/util/Optional;"))
+-    private Optional<ReadView> kqc$rememberJoin(Optional<ReadView> saved, @Share("kqcFirst") LocalBooleanRef first) {
+-        first.set(saved.isEmpty());
+-        return saved;
+-    }
+-
+     @Inject(method = "onPlayerConnect", at = @At("TAIL"))
+-    private void kqc$welcome(ClientConnection connection, ServerPlayerEntity player, ConnectedClientData data, CallbackInfo ci,
+-            @Share("kqcFirst") LocalBooleanRef first) {
+-        var mode = AnnouncementSettings.get(player.getWorld().getServer()).mode(AnnouncementSettings.isOp(player));
+-        if ((mode == AnnouncementSettings.Mode.ALWAYS || mode == AnnouncementSettings.Mode.FIRST_JOIN && first.get())
++    private void kqc$welcome(ClientConnection connection, ServerPlayerEntity player, ConnectedClientData data, CallbackInfo ci) {
++        var mode = AnnouncementSettings.get(player.getEntityWorld().getServer()).mode(AnnouncementSettings.isOp(player));
++        if ((mode == AnnouncementSettings.Mode.ALWAYS || mode == AnnouncementSettings.Mode.FIRST_JOIN && ((PlayerManager)(Object)this).loadPlayerData(player.getPlayerConfigEntry()).isEmpty())
+                 && !player.getCommandTags().contains(HearingAccess.DISMISSED)) {
+             HearingAccess.of(player).welcome(player);
+         }
+--- a/src/main/resources/fabric.mod.json
++++ b/src/main/resources/fabric.mod.json
+@@ -1,7 +1,7 @@
+ {
+   "schemaVersion": 1,
+   "id": "kqc",
+-  "version": "1.7.45+1.21.8",
++  "version": "1.7.45+1.21.9",
+   "name": "Killer Queen Creeper",
+   "description": "Creepers leave a timed mark that milk can disarm.",
+   "environment": "server",
+@@ -10,7 +10,7 @@
+   ],
+   "depends": {
+     "fabricloader": ">=0.16.14",
+-    "minecraft": "1.21.8",
++    "minecraft": "1.21.9",
+     "java": ">=21"
+   },
+   "authors": [

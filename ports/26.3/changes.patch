@@ -1,0 +1,141 @@
+--- a/build.gradle
++++ b/build.gradle
+@@ -1,10 +1,10 @@
+ plugins { id 'net.fabricmc.fabric-loom' version '1.19.7' }
+-version = '1.7.45+26.2'
++version = '1.7.45+26.3'
+ group = 'uk.aste'
+ dependencies {
+-    minecraft 'com.mojang:minecraft:26.2'
++    minecraft 'com.mojang:minecraft:26.3'
+     implementation 'net.fabricmc:fabric-loader:0.20.1'
+-    include implementation('net.fabricmc.fabric-api:fabric-api-base:2.0.4+ece063239e')
+-    include implementation('net.fabricmc.fabric-api:fabric-resource-loader-v1:2.0.13+9edec1269e')
++    include implementation('net.fabricmc.fabric-api:fabric-api-base:2.1.0+83db0abb5d')
++    include implementation('net.fabricmc.fabric-api:fabric-resource-loader-v1:3.1.2+5d24f3835d')
+ }
+ java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+--- a/src/main/java/uk/aste/kqc/HearingAccess.java
++++ b/src/main/java/uk/aste/kqc/HearingAccess.java
+@@ -234,7 +234,7 @@
+         boolean water = WATER.equals(entry.id());
+         if ((!CAT.equals(entry.id()) && !milk && !water && !project && !commands && !ROOT.equals(entry.id())) || adv.display().isEmpty()) return entry;
+         var d = adv.display().get();
+-        Component heading = d.getTitle();
++        Component heading = d.title();
+         Component description;
+         if (commands) {
+             heading = Component.literal(switch (this) {
+@@ -271,10 +271,8 @@
+         } else {
+             description = Component.literal(rootDescription);
+         }
+-        var view = new DisplayInfo(d.getIcon(), heading, description, d.getBackground(), d.getType(),
+-            d.shouldShowToast(), d.shouldAnnounceChat(), d.isHidden());
+-        // Keep the guide above the loaded projects, including rows assigned by Mooshroom Energy.
+-        view.setLocation(commands ? 1 : d.getX(), commands ? -1 : d.getY());
++        var view = new DisplayInfo(d.icon(), heading, description, d.background(), d.type(),
++            d.showToast(), d.announceToChat(), d.hidden());
+         return new AdvancementHolder(entry.id(), new Advancement(adv.parent(), Optional.of(view),
+             adv.rewards(), adv.criteria(), adv.requirements(), adv.sendsTelemetryEvent()));
+     }
+--- a/src/main/java/uk/aste/kqc/SettingsMenu.java
++++ b/src/main/java/uk/aste/kqc/SettingsMenu.java
+@@ -51,7 +51,7 @@
+             if (owner.isEmpty()) owner = loader.getAllMods().stream().filter(mod -> mod.findPath(resource).isPresent()).findFirst();
+             owner.ifPresent(mod -> represented.add(mod.getMetadata().getId()));
+             Component fallback = Component.literal(owner.map(mod -> mod.getMetadata().getName()).orElse(slug));
+-            Component title = entry.value().display().map(d -> d.getTitle()).orElse(fallback);
++            Component title = entry.value().display().map(d -> d.title()).orElse(fallback);
+             if (title.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents translation && translation.getFallback() == null)
+                 title = Component.translatableWithFallback(translation.getKey(), fallback.getString(), translation.getArgs());
+             found.put(id, new Project(id, title));
+--- a/src/main/java/uk/aste/kqc/mixin/AdvancementLanguageMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/AdvancementLanguageMixin.java
+@@ -12,11 +12,16 @@
+ abstract class AdvancementLanguageMixin {
+     @ModifyVariable(method = "send(Lnet/minecraft/network/protocol/Packet;)V", at = @At("HEAD"), argsOnly = true)
+     private Packet<?> kqc$translate(Packet<?> packet) {
+-        if (!(packet instanceof ClientboundUpdateAdvancementsPacket update) || update.getAdded().isEmpty()
++        if (!(packet instanceof ClientboundUpdateAdvancementsPacket update) || update.added().isEmpty()
+             || !((Object)this instanceof ServerGamePacketListenerImpl play)) return packet;
+         var lang = HearingAccess.of(play.player);
+         return new ClientboundUpdateAdvancementsPacket(update.shouldReset(),
+-            update.getAdded().stream().map(lang::localize).toList(),
+-            update.getRemoved(), update.getProgress(), update.shouldShowAdvancements());
++            update.added().stream().map(position -> {
++                var localized = lang.localize(position.advancement());
++                boolean commands = HearingAccess.COMMANDS.equals(localized.id());
++                return new ClientboundUpdateAdvancementsPacket.PositionedAdvancement(localized,
++                    commands ? 1 : position.x(), commands ? -1 : position.y());
++            }).toList(),
++            update.removed(), update.progress(), update.showAdvancements());
+     }
+ }
+--- a/src/main/java/uk/aste/kqc/mixin/AdvancementLayoutMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/AdvancementLayoutMixin.java
+@@ -15,9 +15,8 @@
+ 
+ @Mixin(ServerAdvancementManager.class)
+ abstract class AdvancementLayoutMixin {
+-    @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At("TAIL"))
+-    private void kqc$appendProject(Map<Identifier, Advancement> entries, ResourceManager resources,
+-                                   ProfilerFiller profiler, CallbackInfo ci) {
++    @Inject(method = "<init>", at = @At("TAIL"))
++    private void kqc$appendProject(CallbackInfo ci) {
+         if (!FabricLoader.getInstance().isModLoaded("mooshroom_energy")) return;
+         var hub = (ServerAdvancementManager)(Object)this;
+         var project = hub.get(Identifier.fromNamespaceAndPath("aste", "loaded/killer_queen_creeper"));
+@@ -28,6 +27,7 @@
+             if (hub.get(Identifier.fromNamespaceAndPath("aste", "loaded/" + sibling)) != null) row++;
+         }
+         int projectRow = row;
+-        project.value().display().ifPresent(display -> display.setLocation(1, projectRow));
++        var node = hub.tree().get(project);
++        if (node != null) node.setLocation(1, projectRow);
+     }
+ }
+--- a/src/main/resources/data/aste/advancement/kqc/natural_enemy.json
++++ b/src/main/resources/data/aste/advancement/kqc/natural_enemy.json
+@@ -15,15 +15,13 @@
+     "complete": {
+       "trigger": "minecraft:tame_animal",
+       "conditions": {
+-        "entity": [
+-          {
+-            "condition": "minecraft:entity_properties",
+-            "entity": "this",
+-            "predicate": {
+-              "minecraft:entity_type": "minecraft:cat"
+-            }
++        "entity": {
++          "type": "minecraft:entity_properties",
++          "entity": "this",
++          "predicate": {
++            "minecraft:entity_type": "minecraft:cat"
+           }
+-        ]
++        }
+       }
+     }
+   }
+--- a/src/main/resources/fabric.mod.json
++++ b/src/main/resources/fabric.mod.json
+@@ -1,7 +1,7 @@
+ {
+   "schemaVersion": 1,
+   "id": "kqc",
+-  "version": "1.7.45+26.2",
++  "version": "1.7.45+26.3",
+   "name": "Killer Queen Creeper",
+   "description": "Creepers leave a timed mark that milk can disarm.",
+   "environment": "server",
+@@ -10,7 +10,7 @@
+   ],
+   "depends": {
+     "fabricloader": ">=0.19.5",
+-    "minecraft": "26.2",
++    "minecraft": "26.3",
+     "java": ">=25"
+   },
+   "authors": [

@@ -1,0 +1,11 @@
+plugins { id 'fabric-loom' version '1.9.2' }
+version = '1.7.45+1.21.4'
+group = 'uk.aste'
+dependencies {
+    include modImplementation("net.fabricmc.fabric-api:fabric-api-base:0.4.54+b47eab6b04")
+    include modImplementation('net.fabricmc.fabric-api:fabric-resource-loader-v0:3.1.1+360374ac04')
+    minecraft 'com.mojang:minecraft:1.21.4'
+    mappings 'net.fabricmc:yarn:1.21.4+build.8:v2'
+    modImplementation 'net.fabricmc:fabric-loader:0.16.14'
+}
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }

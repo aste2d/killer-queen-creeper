@@ -1,0 +1,2156 @@
+--- a/build.gradle
++++ b/build.gradle
+@@ -1,11 +1,10 @@
+-plugins { id 'fabric-loom' version '1.14.10' }
+-version = '1.7.45+1.21.11'
++plugins { id 'net.fabricmc.fabric-loom' version '1.19.7' }
++version = '1.7.45+26.1'
+ group = 'uk.aste'
+ dependencies {
+-    include modImplementation("net.fabricmc.fabric-api:fabric-api-base:1.0.5+4ebb5c083e")
+-    include modImplementation('net.fabricmc.fabric-api:fabric-resource-loader-v1:1.0.10+78c8b4663e')
+-    minecraft 'com.mojang:minecraft:1.21.11'
+-    mappings 'net.fabricmc:yarn:1.21.11+build.6:v2'
+-    modImplementation 'net.fabricmc:fabric-loader:0.16.14'
++    minecraft 'com.mojang:minecraft:26.1'
++    implementation 'net.fabricmc:fabric-loader:0.20.1'
++    include implementation('net.fabricmc.fabric-api:fabric-api-base:2.0.3+ece0632347')
++    include implementation('net.fabricmc.fabric-api:fabric-resource-loader-v1:2.0.9+d871b99e47')
+ }
+-java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
++java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+--- a/gradle/wrapper/gradle-wrapper.properties
++++ b/gradle/wrapper/gradle-wrapper.properties
+@@ -1,6 +1,6 @@
+ distributionBase=GRADLE_USER_HOME
+ distributionPath=wrapper/dists
+-distributionUrl=https\://services.gradle.org/distributions/gradle-9.2.1-bin.zip
++distributionUrl=https\://services.gradle.org/distributions/gradle-9.8.2-bin.zip
+ zipStoreBase=GRADLE_USER_HOME
+ zipStorePath=wrapper/dists
+-distributionSha256Sum=72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f
++distributionSha256Sum=21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607
+--- a/src/main/java/uk/aste/kqc/AnnouncementSettings.java
++++ b/src/main/java/uk/aste/kqc/AnnouncementSettings.java
+@@ -1,13 +1,12 @@
+ package uk.aste.kqc;
+ 
+ import java.util.Locale;
+-import net.minecraft.nbt.NbtCompound;
+-import net.minecraft.registry.RegistryWrapper;
++import net.minecraft.nbt.CompoundTag;
+ import net.minecraft.server.MinecraftServer;
+-import net.minecraft.server.network.ServerPlayerEntity;
+-import net.minecraft.world.PersistentState;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.level.saveddata.SavedData;
+ 
+-public final class AnnouncementSettings extends PersistentState {
++public final class AnnouncementSettings extends SavedData {
+     public enum Mode {
+         ALWAYS, NEVER, FIRST_JOIN;
+ 
+@@ -34,7 +33,7 @@
+     public void apply(Preset preset) {
+         players = preset.players;
+         operators = preset.operators;
+-        markDirty();
++        setDirty();
+     }
+ 
+     public boolean matches(Preset preset) {
+@@ -64,7 +63,7 @@
+     public void setLightning(Stage stage, Lightning value) {
+         if (stage == Stage.CREEPER) creeperLightning = value;
+         else victimLightning = value;
+-        markDirty();
++        setDirty();
+     }
+ 
+     public enum Channel {
+@@ -83,7 +82,7 @@
+     public ChainRule chain(Channel channel) { return chains.getOrDefault(channel, DEFAULT_CHAIN); }
+     public void setChain(Channel channel, ChainRule rule) {
+         chains.put(channel, rule);
+-        markDirty();
++        setDirty();
+     }
+ 
+     public static final int MAX_MARK_SECONDS = Integer.MAX_VALUE / 20;
+@@ -91,7 +90,7 @@
+     public int markSeconds() { return markSeconds; }
+     public void setMarkSeconds(int seconds) {
+         markSeconds = Math.clamp(seconds, 1, MAX_MARK_SECONDS);
+-        markDirty();
++        setDirty();
+     }
+ 
+     public enum CreeperMode { BOTH, KILLER_QUEEN, VANILLA }
+@@ -101,60 +100,60 @@
+     public CreeperMode creeperMode() { return creeperMode; }
+     public void setCreeperMode(CreeperMode mode) {
+         creeperMode = mode;
+-        markDirty();
++        setDirty();
+     }
+     public int initialLimit() { return initialLimit; }
+     public void setInitialLimit(int value) {
+         initialLimit = Math.max(0, value);
+-        markDirty();
++        setDirty();
+     }
+     private boolean griefing = true;
+     private Mode players = Mode.FIRST_JOIN;
+     private Mode operators = Mode.FIRST_JOIN;
+-    private static final net.minecraft.world.PersistentStateType<AnnouncementSettings> TYPE = new net.minecraft.world.PersistentStateType<>("aste_announcements", AnnouncementSettings::new, NbtCompound.CODEC.xmap(
++    private static final net.minecraft.world.level.saveddata.SavedDataType<AnnouncementSettings> TYPE = new net.minecraft.world.level.saveddata.SavedDataType<>(net.minecraft.resources.Identifier.withDefaultNamespace("aste_announcements"), AnnouncementSettings::new, CompoundTag.CODEC.xmap(
+         nbt -> {
+             var settings = new AnnouncementSettings();
+             for (var mode : Lightning.values()) {
+-                if (mode.id().equals(nbt.getString("creeper_lightning", ""))) settings.creeperLightning = mode;
+-                if (mode.id().equals(nbt.getString("victim_lightning", ""))) settings.victimLightning = mode;
++                if (mode.id().equals(nbt.getStringOr("creeper_lightning", ""))) settings.creeperLightning = mode;
++                if (mode.id().equals(nbt.getStringOr("victim_lightning", ""))) settings.victimLightning = mode;
+             }
+             for (var channel : Channel.values()) {
+                 var rule = nbt.getCompoundOrEmpty("chain_" + channel.id());
+-                settings.chains.put(channel, new ChainRule(rule.getBoolean("enabled", false), Math.max(0, rule.getInt("limit", 0)),
+-                    rule.getBoolean("skip", false)));
++                settings.chains.put(channel, new ChainRule(rule.getBooleanOr("enabled", false), Math.max(0, rule.getIntOr("limit", 0)),
++                    rule.getBooleanOr("skip", false)));
+             }
+-            if (nbt.contains("mark_seconds")) settings.markSeconds = Math.clamp(nbt.getInt("mark_seconds", 0), 1, MAX_MARK_SECONDS);
+-            settings.creeperMode = nbt.getBoolean("creeper_explosion", false) ? CreeperMode.BOTH : CreeperMode.KILLER_QUEEN;
++            if (nbt.contains("mark_seconds")) settings.markSeconds = Math.clamp(nbt.getIntOr("mark_seconds", 0), 1, MAX_MARK_SECONDS);
++            settings.creeperMode = nbt.getBooleanOr("creeper_explosion", false) ? CreeperMode.BOTH : CreeperMode.KILLER_QUEEN;
+             for (var mode : CreeperMode.values()) {
+-                if (mode.name().equals(nbt.getString("creeper_mode", ""))) settings.creeperMode = mode;
++                if (mode.name().equals(nbt.getStringOr("creeper_mode", ""))) settings.creeperMode = mode;
+             }
+-            if (nbt.contains("initial_limit")) settings.initialLimit = Math.max(0, nbt.getInt("initial_limit", 0));
+-            settings.griefing = !nbt.contains("griefing") || nbt.getBoolean("griefing", false);
+-            settings.players = Mode.read(nbt.getString("players", ""), settings.players);
+-            settings.operators = Mode.read(nbt.getString("operators", ""), settings.operators);
++            if (nbt.contains("initial_limit")) settings.initialLimit = Math.max(0, nbt.getIntOr("initial_limit", 0));
++            settings.griefing = !nbt.contains("griefing") || nbt.getBooleanOr("griefing", false);
++            settings.players = Mode.read(nbt.getStringOr("players", ""), settings.players);
++            settings.operators = Mode.read(nbt.getStringOr("operators", ""), settings.operators);
+             return settings;
+-        }, s -> s.writeNbt(new NbtCompound())), net.minecraft.datafixer.DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
++        }, s -> s.writeNbt(new CompoundTag())), net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+ 
+     public static AnnouncementSettings get(MinecraftServer server) {
+-        return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE);
++        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+     }
+ 
+-    public static boolean isOp(ServerPlayerEntity player) {
+-        return player.getEntityWorld().getServer().getPlayerManager().isOperator(player.getPlayerConfigEntry());
++    public static boolean isOp(ServerPlayer player) {
++        return player.level().getServer().getPlayerList().isOp(player.nameAndId());
+     }
+ 
+     public boolean creeperExplosion() { return creeperMode == CreeperMode.BOTH; }
+ 
+     public void setCreeperExplosion(boolean enabled) {
+         creeperMode = enabled ? CreeperMode.BOTH : CreeperMode.KILLER_QUEEN;
+-        markDirty();
++        setDirty();
+     }
+ 
+     public boolean griefing() { return griefing; }
+ 
+     public void setGriefing(boolean enabled) {
+         griefing = enabled;
+-        markDirty();
++        setDirty();
+     }
+ 
+     public Mode mode(boolean op) { return op ? operators : players; }
+@@ -162,13 +161,13 @@
+     public void setMode(boolean op, Mode mode) {
+         if (op) operators = mode;
+         else players = mode;
+-        markDirty();
++        setDirty();
+     }
+ 
+-    private NbtCompound writeNbt(NbtCompound nbt) {
++    private CompoundTag writeNbt(CompoundTag nbt) {
+         for (var channel : Channel.values()) {
+             var rule = chain(channel);
+-            var data = new NbtCompound();
++            var data = new CompoundTag();
+             data.putBoolean("enabled", rule.enabled());
+             data.putInt("limit", rule.limit());
+             data.putBoolean("skip", rule.skip());
+--- a/src/main/java/uk/aste/kqc/BlastShield.java
++++ b/src/main/java/uk/aste/kqc/BlastShield.java
+@@ -1,29 +1,29 @@
+ package uk.aste.kqc;
+ 
+-import net.minecraft.component.DataComponentTypes;
+-import net.minecraft.entity.LivingEntity;
+-import net.minecraft.util.math.MathHelper;
+-import net.minecraft.util.math.Vec3d;
+-import net.minecraft.world.explosion.ExplosionImpl;
++import net.minecraft.core.component.DataComponents;
++import net.minecraft.util.Mth;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.level.ServerExplosion;
++import net.minecraft.world.phys.Vec3;
+ 
+ public final class BlastShield {
+     private BlastShield() {}
+ 
+     // Preview blocking without consuming shield durability or triggering retaliation.
+-    public static float remainingDamage(LivingEntity target, ExplosionImpl blast, float damage) {
+-        var stack = target.getBlockingItem();
++    public static float remainingDamage(LivingEntity target, ServerExplosion blast, float damage) {
++        var stack = target.getItemBlockingWith();
+         if (stack == null) return damage;
+-        var block = stack.get(DataComponentTypes.BLOCKS_ATTACKS);
++        var block = stack.get(DataComponents.BLOCKS_ATTACKS);
+         var source = blast.getDamageSource();
+-        if (block == null || block.bypassedBy().filter(source::isIn).isPresent()) return damage;
+-        var origin = source.getPosition();
++        if (block == null || block.bypassedBy().filter(set -> set.contains(source.typeHolder())).isPresent()) return damage;
++        var origin = source.getSourcePosition();
+         double angle = Math.PI;
+         if (origin != null) {
+-            var delta = origin.subtract(target.getEntityPos());
+-            var direction = new Vec3d(delta.x, 0, delta.z).normalize();
+-            var facing = target.getRotationVector(0, target.getHeadYaw());
+-            angle = Math.acos(MathHelper.clamp(direction.dotProduct(facing), -1, 1));
++            var delta = origin.subtract(target.position());
++            var direction = new Vec3(delta.x, 0, delta.z).normalize();
++            var facing = target.calculateViewVector(0, target.getYHeadRot());
++            angle = Math.acos(Mth.clamp(direction.dot(facing), -1, 1));
+         }
+-        return Math.max(0, damage - block.getDamageReductionAmount(source, damage, angle));
++        return Math.max(0, damage - block.resolveBlockedDamage(source, damage, angle));
+     }
+ }
+--- a/src/main/java/uk/aste/kqc/ChargedMark.java
++++ b/src/main/java/uk/aste/kqc/ChargedMark.java
+@@ -1,33 +1,33 @@
+ package uk.aste.kqc;
+ 
+-import net.minecraft.entity.EntityType;
+-import net.minecraft.entity.LightningEntity;
+-import net.minecraft.entity.LivingEntity;
+-import net.minecraft.particle.DustParticleEffect;
+-import net.minecraft.particle.ParticleTypes;
+-import net.minecraft.server.world.ServerWorld;
++import net.minecraft.core.particles.DustParticleOptions;
++import net.minecraft.core.particles.ParticleTypes;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.world.entity.EntityType;
++import net.minecraft.world.entity.LightningBolt;
++import net.minecraft.world.entity.LivingEntity;
+ 
+ public final class ChargedMark {
+-    private static final DustParticleEffect BLUE = new DustParticleEffect(0x68ACFF, 0.9F);
++    private static final DustParticleOptions BLUE = new DustParticleOptions(0x68ACFF, 0.9F);
+ 
+     private ChargedMark() {}
+ 
+-    public static void strike(ServerWorld world, LivingEntity target) {
+-        var bolt = new LightningEntity(EntityType.LIGHTNING_BOLT, world);
+-        bolt.refreshPositionAfterTeleport(target.getEntityPos());
+-        world.spawnEntity(bolt);
++    public static void strike(ServerLevel world, LivingEntity target) {
++        var bolt = new LightningBolt(EntityType.LIGHTNING_BOLT, world);
++        bolt.snapTo(target.position());
++        world.addFreshEntity(bolt);
+     }
+ 
+-    public static void showAura(ServerWorld world, LivingEntity carrier, int ticks) {
+-        double radius = carrier.getWidth() * 0.58 + 0.09;
++    public static void showAura(ServerLevel world, LivingEntity carrier, int ticks) {
++        double radius = carrier.getBbWidth() * 0.58 + 0.09;
+         for (int i = 0; i < 6; i++) {
+             double phase = ticks * 0.25 + i * Math.PI / 3;
+             double x = carrier.getX() + radius * Math.cos(phase);
+             double z = carrier.getZ() + radius * Math.sin(phase);
+-            double y = carrier.getBodyY(0.12 + 0.76 * ((i + ticks / 4) % 6) / 5);
+-            world.spawnParticles(BLUE, x, y, z, 1, 0.02, 0.06, 0.02, 0);
++            double y = carrier.getY(0.12 + 0.76 * ((i + ticks / 4) % 6) / 5);
++            world.sendParticles(BLUE, x, y, z, 1, 0.02, 0.06, 0.02, 0);
+         }
+-        world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, carrier.getX(), carrier.getBodyY(0.5),
+-            carrier.getZ(), 3, radius, carrier.getHeight() * 0.35, radius, 0.025);
++        world.sendParticles(ParticleTypes.ELECTRIC_SPARK, carrier.getX(), carrier.getY(0.5),
++            carrier.getZ(), 3, radius, carrier.getBbHeight() * 0.35, radius, 0.025);
+     }
+ }
+--- a/src/main/java/uk/aste/kqc/HearingAccess.java
++++ b/src/main/java/uk/aste/kqc/HearingAccess.java
+@@ -2,12 +2,14 @@
+ 
+ import java.util.Locale;
+ import java.util.Optional;
+-import net.minecraft.advancement.*;
+-import net.minecraft.server.network.ServerPlayerEntity;
+-import net.minecraft.text.ClickEvent;
+-import net.minecraft.text.Text;
+-import net.minecraft.util.Formatting;
+-import net.minecraft.util.Identifier;
++import net.minecraft.ChatFormatting;
++
++import net.minecraft.advancements.Advancement;
++import net.minecraft.advancements.AdvancementHolder;
++import net.minecraft.advancements.DisplayInfo;
++import net.minecraft.network.chat.Component;
++import net.minecraft.resources.Identifier;
++import net.minecraft.server.level.ServerPlayer;
+ 
+ public enum HearingAccess {
+     EN("Killer Queen Creeper", "Hearing Accessibility enabled.", "Hearing Accessibility disabled.",
+@@ -21,15 +23,15 @@
+     
+     public static final String WEBSITE = "https://www.aste2d.com";
+     public static final String MODRINTH = "https://modrinth.com/user/aste";
+-    public static final Identifier COMMANDS = Identifier.of("aste", "commands");
++    public static final Identifier COMMANDS = Identifier.fromNamespaceAndPath("aste", "commands");
+     public static final String TAG = "aste.hearing_accessibility";
+     public static final String DISMISSED = "aste.announcement_dismissed";
+     public static final String ACCESSIBILITY = "/aste accessibility";
+-    public static final Identifier MILK = Identifier.of("aste", "kqc/milk");
+-    public static final Identifier WATER = Identifier.of("aste", "kqc/water");
+-    public static final Identifier CAT = Identifier.of("aste", "kqc/natural_enemy");
+-    public static final Identifier PROJECT = Identifier.of("aste", "loaded/killer_queen_creeper");
+-    public static final Identifier ROOT = Identifier.of("aste", "root");
++    public static final Identifier MILK = Identifier.fromNamespaceAndPath("aste", "kqc/milk");
++    public static final Identifier WATER = Identifier.fromNamespaceAndPath("aste", "kqc/water");
++    public static final Identifier CAT = Identifier.fromNamespaceAndPath("aste", "kqc/natural_enemy");
++    public static final Identifier PROJECT = Identifier.fromNamespaceAndPath("aste", "loaded/killer_queen_creeper");
++    public static final Identifier ROOT = Identifier.fromNamespaceAndPath("aste", "root");
+     public final String title, enabled, disabled;
+     final String hearingLabel, noticeLabel;
+     private final String rootDescription, toggleAccessLabel, allSettingsLabel, projectDescription;
+@@ -57,27 +59,27 @@
+         return EN;
+     }
+ 
+-    public static HearingAccess of(ServerPlayerEntity player) {
+-        return language(player.getClientOptions().language());
+-    }
+-
+-    public void welcome(ServerPlayerEntity player) {
++    public static HearingAccess of(ServerPlayer player) {
++        return language(player.clientInformation().language());
++    }
++
++    public void welcome(ServerPlayer player) {
+         long count = SettingsMenu.projects(player).size();
+-        Text author = Text.literal("aste").styled(style -> style.withColor(Formatting.LIGHT_PURPLE).withUnderline(true)
+-            .withClickEvent(new net.minecraft.text.ClickEvent.OpenUrl(java.net.URI.create(WEBSITE))));
++        Component author = Component.literal("aste").withStyle(style -> style.withColor(ChatFormatting.LIGHT_PURPLE).withUnderlined(true)
++            .withClickEvent(new net.minecraft.network.chat.ClickEvent.OpenUrl(java.net.URI.create(WEBSITE))));
+         String quantity = switch (this) {
+             case CN -> count + " 个模组";
+             case TW -> count + " 個模組";
+             case JA -> count + " 個の Mod";
+             case EN -> count + (count == 1 ? " game modification" : " game modifications");
+         };
+-        Text mods = Text.literal(quantity).styled(style -> style.withColor(Formatting.GREEN).withUnderline(true)
+-            .withClickEvent(new net.minecraft.text.ClickEvent.OpenUrl(java.net.URI.create(MODRINTH))));
++        Component mods = Component.literal(quantity).withStyle(style -> style.withColor(ChatFormatting.GREEN).withUnderlined(true)
++            .withClickEvent(new net.minecraft.network.chat.ClickEvent.OpenUrl(java.net.URI.create(MODRINTH))));
+         var message = switch (this) {
+-            case EN -> Text.literal("Loaded ").append(mods).append(" by ").append(author).append(".");
+-            case CN -> Text.literal("已加载 ").append(author).append(" 的 ").append(mods).append("。");
+-            case TW -> Text.literal("已載入 ").append(author).append(" 的 ").append(mods).append("。");
+-            case JA -> Text.empty().append(author).append(" の ").append(mods).append(" を読み込みました。");
++            case EN -> Component.literal("Loaded ").append(mods).append(" by ").append(author).append(".");
++            case CN -> Component.literal("已加载 ").append(author).append(" 的 ").append(mods).append("。");
++            case TW -> Component.literal("已載入 ").append(author).append(" 的 ").append(mods).append("。");
++            case JA -> Component.empty().append(author).append(" の ").append(mods).append(" を読み込みました。");
+         };
+         String guide = switch (this) {
+             case CN -> "按 %s 打开进度，查看机制改动。";
+@@ -85,17 +87,17 @@
+             case JA -> "%s で進捗を開き、ゲームの仕様変更を確認できます。";
+             case EN -> "Press %s to open Advancements and see gameplay changes.";
+         };
+-        Text key = Text.literal("[").append(Text.keybind("key.advancements")).append("]");
+-        message.append(" ").append(action(settingsLabel(), "/aste settings", Formatting.GRAY));
+-        message.append("\n").append(Text.translatableWithFallback("aste.kqc.advancements_hint", guide, key));
+-        player.sendMessage(message, false);
++        Component key = Component.literal("[").append(Component.keybind("key.advancements")).append("]");
++        message.append(" ").append(action(settingsLabel(), "/aste settings", ChatFormatting.GRAY));
++        message.append("\n").append(Component.translatableWithFallback("aste.kqc.advancements_hint", guide, key));
++        player.sendSystemMessage(message, false);
+     }
+ 
+     String settingsLabel() {
+         return switch (this) { case EN -> "Settings"; case CN -> "设置"; case TW -> "設定"; case JA -> "設定"; };
+     }
+ 
+-    public void settings(ServerPlayerEntity player) {
++    public void settings(ServerPlayer player) {
+         SettingsMenu.directory(player, 1);
+     }
+ 
+@@ -177,9 +179,9 @@
+         };
+     }
+ 
+-    public void policies(ServerPlayerEntity player) {
+-        var settings = AnnouncementSettings.get(player.getEntityWorld().getServer());
+-        player.sendMessage(Text.empty().append(policy(false, settings.mode(false))).append("\n")
++    public void policies(ServerPlayer player) {
++        var settings = AnnouncementSettings.get(player.level().getServer());
++        player.sendSystemMessage(Component.empty().append(policy(false, settings.mode(false))).append("\n")
+             .append(policy(true, settings.mode(true))), false);
+     }
+ 
+@@ -200,31 +202,31 @@
+         };
+     }
+ 
+-    private Text policy(boolean op, AnnouncementSettings.Mode current) {
+-        var row = Text.literal(audienceLabel(op));
++    private Component policy(boolean op, AnnouncementSettings.Mode current) {
++        var row = Component.literal(audienceLabel(op));
+         for (var mode : AnnouncementSettings.Mode.values()) {
+             row.append(" ").append(action(modeLabel(mode), "/aste announcement " + (op ? "ops " : "players ") + mode.id(),
+-                mode == current ? Formatting.WHITE : Formatting.GRAY));
++                mode == current ? ChatFormatting.WHITE : ChatFormatting.GRAY));
+         }
+         return row;
+     }
+ 
+-    static Text action(String label, String command, Formatting color) {
+-        return Text.literal("[" + label + "]").styled(style -> style.withColor(color).withUnderline(true)
+-            .withClickEvent(new net.minecraft.text.ClickEvent.RunCommand(command)));
+-    }
+-
+-    public static void award(ServerPlayerEntity player, Identifier id) {
+-        var advancement = player.getEntityWorld().getServer().getAdvancementLoader().get(id);
+-        if (advancement != null) player.getAdvancementTracker().grantCriterion(advancement, "complete");
+-    }
+-
+-    private static Text commandEntry(String syntax, String label) {
+-        return Text.empty().append(Text.literal(syntax).formatted(Formatting.AQUA))
+-            .append("\n").append(Text.literal("  " + label).formatted(Formatting.GRAY));
+-    }
+-
+-    public AdvancementEntry localize(AdvancementEntry entry) {
++    static Component action(String label, String command, ChatFormatting color) {
++        return Component.literal("[" + label + "]").withStyle(style -> style.withColor(color).withUnderlined(true)
++            .withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand(command)));
++    }
++
++    public static void award(ServerPlayer player, Identifier id) {
++        var advancement = player.level().getServer().getAdvancements().get(id);
++        if (advancement != null) player.getAdvancements().award(advancement, "complete");
++    }
++
++    private static Component commandEntry(String syntax, String label) {
++        return Component.empty().append(Component.literal(syntax).withStyle(ChatFormatting.AQUA))
++            .append("\n").append(Component.literal("  " + label).withStyle(ChatFormatting.GRAY));
++    }
++
++    public AdvancementHolder localize(AdvancementHolder entry) {
+         boolean project = PROJECT.equals(entry.id());
+         var adv = entry.value();
+         boolean commands = COMMANDS.equals(entry.id());
+@@ -232,48 +234,48 @@
+         boolean water = WATER.equals(entry.id());
+         if ((!CAT.equals(entry.id()) && !milk && !water && !project && !commands && !ROOT.equals(entry.id())) || adv.display().isEmpty()) return entry;
+         var d = adv.display().get();
+-        Text heading = d.getTitle();
+-        Text description;
++        Component heading = d.getTitle();
++        Component description;
+         if (commands) {
+-            heading = Text.literal(switch (this) {
++            heading = Component.literal(switch (this) {
+                 case CN -> "命令";
+                 case TW -> "指令";
+                 case JA -> "コマンド";
+                 case EN -> "Commands";
+             });
+-            description = Text.empty()
++            description = Component.empty()
+                 .append(commandEntry("/aste", noticeLabel)).append("\n")
+                 .append(commandEntry("/aste settings", allSettingsLabel)).append("\n")
+                 .append(commandEntry(ACCESSIBILITY, toggleAccessLabel));
+         } else if (CAT.equals(entry.id())) {
+-            heading = Text.literal(local("Natural Enemy", "天敌", "天敵", "天敵"));
+-            description = Text.literal(local("Tame a cat. Creepers fear cats and ocelots, both of which are immune to their marks.",
++            heading = Component.literal(local("Natural Enemy", "天敌", "天敵", "天敵"));
++            description = Component.literal(local("Tame a cat. Creepers fear cats and ocelots, both of which are immune to their marks.",
+                 "驯服一只猫。苦力怕害怕猫和豹猫，它们都对印记免疫。", "馴服一隻貓。苦力怕害怕貓和豹貓，牠們都對印記免疫。",
+                 "ネコを手なずける。クリーパーはネコとヤマネコを恐れ、どちらにも印を付けられない。"));
+         } else if (milk || water) {
+-            heading = Text.literal(switch (this) {
++            heading = Component.literal(switch (this) {
+                 case EN -> milk ? "Milk the Mark Away" : "Take the Plunge";
+                 case CN -> milk ? "一桶解印" : "水中引爆";
+                 case TW -> milk ? "一桶解印" : "水中引爆";
+                 case JA -> milk ? "牛乳で解除" : "水中で起爆";
+             });
+-            description = Text.literal(switch (this) {
++            description = Component.literal(switch (this) {
+                 case EN -> milk ? "After a creeper marks you, drink a bucket of milk to clear the mark." : "After a creeper marks you, enter water to take less damage when the mark detonates.";
+                 case CN -> milk ? "被苦力怕标记后喝一桶牛奶，解开印记。" : "被苦力怕标记后入水引爆，降低受到的伤害。";
+                 case TW -> milk ? "被苦力怕標記後喝一桶牛奶，解開印記。" : "被苦力怕標記後入水引爆，降低受到的傷害。";
+                 case JA -> milk ? "クリーパーに印を付けられたら、牛乳をバケツ一杯飲んで印を解除する。" : "クリーパーに印を付けられたら、水に入って起爆時のダメージを軽減する。";
+             });
+         } else if (project) {
+-            heading = Text.literal(title);
+-            description = Text.literal(projectDescription);
++            heading = Component.literal(title);
++            description = Component.literal(projectDescription);
+         } else {
+-            description = Text.literal(rootDescription);
+-        }
+-        var view = new AdvancementDisplay(d.getIcon(), heading, description, d.getBackground(), d.getFrame(),
+-            d.shouldShowToast(), d.shouldAnnounceToChat(), d.isHidden());
++            description = Component.literal(rootDescription);
++        }
++        var view = new DisplayInfo(d.getIcon(), heading, description, d.getBackground(), d.getType(),
++            d.shouldShowToast(), d.shouldAnnounceChat(), d.isHidden());
+         // Keep the guide above the loaded projects, including rows assigned by Mooshroom Energy.
+-        view.setPos(commands ? 1 : d.getX(), commands ? -1 : d.getY());
+-        return new AdvancementEntry(entry.id(), new Advancement(adv.parent(), Optional.of(view),
++        view.setLocation(commands ? 1 : d.getX(), commands ? -1 : d.getY());
++        return new AdvancementHolder(entry.id(), new Advancement(adv.parent(), Optional.of(view),
+             adv.rewards(), adv.criteria(), adv.requirements(), adv.sendsTelemetryEvent()));
+     }
+ }
+--- a/src/main/java/uk/aste/kqc/InitialExplosionBehavior.java
++++ b/src/main/java/uk/aste/kqc/InitialExplosionBehavior.java
+@@ -1,13 +1,13 @@
+ package uk.aste.kqc;
+ 
+-import net.minecraft.entity.Entity;
+-import net.minecraft.world.explosion.ExplosionBehavior;
++import net.minecraft.world.entity.Entity;
++import net.minecraft.world.level.ExplosionDamageCalculator;
+ 
+-public final class InitialExplosionBehavior extends ExplosionBehavior {
++public final class InitialExplosionBehavior extends ExplosionDamageCalculator {
+     public static final InitialExplosionBehavior INSTANCE = new InitialExplosionBehavior();
+ 
+     private InitialExplosionBehavior() {}
+ 
+     // The initial pulse already applies knockback before assigning marks.
+-    @Override public float getKnockbackModifier(Entity target) { return 0; }
++    @Override public float getKnockbackMultiplier(Entity target) { return 0; }
+ }
+--- a/src/main/java/uk/aste/kqc/KillerQueen.java
++++ b/src/main/java/uk/aste/kqc/KillerQueen.java
+@@ -1,6 +1,6 @@
+ package uk.aste.kqc;
+ 
+-import net.minecraft.entity.LivingEntity;
++import net.minecraft.world.entity.LivingEntity;
+ 
+ public interface KillerQueen {
+     void kqc$mark(boolean charged, float originalDamage);
+--- a/src/main/java/uk/aste/kqc/MarkDetonation.java
++++ b/src/main/java/uk/aste/kqc/MarkDetonation.java
+@@ -2,25 +2,25 @@
+ 
+ import java.util.Comparator;
+ import java.util.List;
+-import net.minecraft.entity.LivingEntity;
+-import net.minecraft.server.network.ServerPlayerEntity;
+-import net.minecraft.server.world.ServerWorld;
+-import net.minecraft.util.math.Box;
+-import net.minecraft.util.math.Vec3d;
+-import net.minecraft.world.World;
+-import net.minecraft.world.explosion.Explosion;
+-import net.minecraft.world.explosion.ExplosionBehavior;
+-import net.minecraft.world.explosion.ExplosionImpl;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.level.Explosion;
++import net.minecraft.world.level.ExplosionDamageCalculator;
++import net.minecraft.world.level.Level;
++import net.minecraft.world.level.ServerExplosion;
++import net.minecraft.world.phys.AABB;
++import net.minecraft.world.phys.Vec3;
+ 
+ public final class MarkDetonation {
+     private MarkDetonation() {}
+ 
+     private static boolean eligible(LivingEntity entity, LivingEntity carrier) {
+         return entity != carrier && entity.isAlive() && !entity.isSpectator()
+-            && !(entity instanceof ServerPlayerEntity player && player.isCreative());
++            && !(entity instanceof ServerPlayer player && player.isCreative());
+     }
+ 
+-    public static void run(ServerWorld world, LivingEntity carrier, boolean charged, boolean electrified, float damage) {
++    public static void run(ServerLevel world, LivingEntity carrier, boolean charged, boolean electrified, float damage) {
+         var settings = AnnouncementSettings.get(world.getServer());
+         var mode = settings.lightning(AnnouncementSettings.Stage.VICTIM);
+         var blast = settings.chain(AnnouncementSettings.Channel.EXPLOSION);
+@@ -30,18 +30,18 @@
+         float power = charged ? 6F : 3F;
+         boolean skip = false;
+         if (blast.enabled() || boltTransfer) {
+-            var origin = carrier.getEntityPos();
+-            var vanilla = new ExplosionBehavior();
+-            var preview = new ExplosionImpl(world, null, null, vanilla, origin, power, false, Explosion.DestructionType.KEEP);
+-            var targets = world.getEntitiesByClass(LivingEntity.class, carrier.getBoundingBox().expand(power * 2),
+-                e -> eligible(e, carrier) && e.squaredDistanceTo(origin) <= 4 * power * power
+-                    && ExplosionImpl.calculateReceivedDamage(origin, e) > 0);
++            var origin = carrier.position();
++            var vanilla = new ExplosionDamageCalculator();
++            var preview = new ServerExplosion(world, null, null, vanilla, origin, power, false, Explosion.BlockInteraction.KEEP);
++            var targets = world.getEntitiesOfClass(LivingEntity.class, carrier.getBoundingBox().inflate(power * 2),
++                e -> eligible(e, carrier) && e.distanceToSqr(origin) <= 4 * power * power
++                    && ServerExplosion.getSeenPercent(origin, e) > 0);
+             if (blast.enabled() && transfer(targets, origin, origin, blast, charged, electrified, preview, vanilla) && blast.skip()) return;
+             if (boltTransfer) {
+                 for (var target : targets) {
+-                    Vec3d p = target.getEntityPos();
+-                    var area = new Box(p.x - 3, p.y - 3, p.z - 3, p.x + 3, p.y + 9, p.z + 3);
+-                    var hit = world.getEntitiesByClass(LivingEntity.class, area, e -> eligible(e, carrier));
++                    Vec3 p = target.position();
++                    var area = new AABB(p.x - 3, p.y - 3, p.z - 3, p.x + 3, p.y + 9, p.z + 3);
++                    var hit = world.getEntitiesOfClass(LivingEntity.class, area, e -> eligible(e, carrier));
+                     if (transfer(hit, p, origin, bolt, charged, electrified, preview, vanilla) && bolt.skip()) skip = true;
+                     ChargedMark.strike(world, target);
+                 }
+@@ -49,30 +49,30 @@
+         }
+         if (electrified && mode.source()) ChargedMark.strike(world, carrier);
+         if (skip) return;
+-        boolean wet = carrier.isTouchingWater();
+-        if (wet && carrier instanceof ServerPlayerEntity player) HearingAccess.award(player, HearingAccess.WATER);
++        boolean wet = carrier.isInWater();
++        if (wet && carrier instanceof ServerPlayer player) HearingAccess.award(player, HearingAccess.WATER);
+         var behavior = new MarkExplosionBehavior(carrier, damage, wet, victimBolts && !boltTransfer);
+-        world.createExplosion(null, null, behavior, carrier.getEntityPos(), power, false,
+-            !wet && settings.griefing() ? World.ExplosionSourceType.MOB : World.ExplosionSourceType.NONE);
++        world.explode(null, null, behavior, carrier.position(), power, false,
++            !wet && settings.griefing() ? Level.ExplosionInteraction.MOB : Level.ExplosionInteraction.NONE);
+         behavior.strikeTargets(world);
+     }
+ 
+-    private static boolean transfer(List<LivingEntity> candidates, Vec3d origin, Vec3d carrierPosition, AnnouncementSettings.ChainRule rule,
+-            boolean charged, boolean electrified, ExplosionImpl preview, ExplosionBehavior vanilla) {
+-        candidates.sort(Comparator.<LivingEntity>comparingDouble(e -> e.squaredDistanceTo(origin)).thenComparing(LivingEntity::getUuid));
++    private static boolean transfer(List<LivingEntity> candidates, Vec3 origin, Vec3 carrierPosition, AnnouncementSettings.ChainRule rule,
++            boolean charged, boolean electrified, ServerExplosion preview, ExplosionDamageCalculator vanilla) {
++        candidates.sort(Comparator.<LivingEntity>comparingDouble(e -> e.distanceToSqr(origin)).thenComparing(LivingEntity::getUUID));
+         int count = 0;
+         for (var target : candidates) {
+-            float exposure = ExplosionImpl.calculateReceivedDamage(preview.getPosition(), target);
+-            float damage = BlastShield.remainingDamage(target, preview, Math.max(0, vanilla.calculateDamage(preview, target, exposure)));
++            float exposure = ServerExplosion.getSeenPercent(preview.center(), target);
++            float damage = BlastShield.remainingDamage(target, preview, Math.max(0, vanilla.getEntityDamageAmount(preview, target, exposure)));
+             var receipt = ((KillerQueen)target).kqc$tryMark(charged, electrified, damage);
+             if (receipt == KillerQueen.Receipt.REJECTED) continue;
+             if (receipt == KillerQueen.Receipt.NEW) {
+                 var pushFrom = target.getX() == origin.x && target.getZ() == origin.z ? carrierPosition : origin;
+                 double radius = charged ? 8 : 5;
+-                double distance = Math.min(radius, Math.sqrt(target.squaredDistanceTo(origin)));
+-                target.takeKnockback(0.25 + 0.65 * (1 - distance / radius),
++                double distance = Math.min(radius, Math.sqrt(target.distanceToSqr(origin)));
++                target.knockback(0.25 + 0.65 * (1 - distance / radius),
+                     pushFrom.x - target.getX(), pushFrom.z - target.getZ());
+-                target.velocityDirty = true;
++                target.needsSync = true;
+             }
+             if (++count == rule.limit()) break;
+         }
+--- a/src/main/java/uk/aste/kqc/MarkExplosionBehavior.java
++++ b/src/main/java/uk/aste/kqc/MarkExplosionBehavior.java
+@@ -1,15 +1,15 @@
+ package uk.aste.kqc;
+ 
+-import net.minecraft.entity.Entity;
+-import net.minecraft.entity.LivingEntity;
+-import net.minecraft.server.network.ServerPlayerEntity;
+-import net.minecraft.server.world.ServerWorld;
+ import java.util.ArrayList;
+ import java.util.List;
+-import net.minecraft.world.explosion.Explosion;
+-import net.minecraft.world.explosion.ExplosionBehavior;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.entity.Entity;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.level.Explosion;
++import net.minecraft.world.level.ExplosionDamageCalculator;
+ 
+-public final class MarkExplosionBehavior extends ExplosionBehavior {
++public final class MarkExplosionBehavior extends ExplosionDamageCalculator {
+     private final Entity carrier;
+     private final float originalDamage;
+ 
+@@ -25,22 +25,22 @@
+     }
+ 
+     @Override
+-    public boolean shouldDamage(Explosion explosion, Entity target) {
+-        return (target != carrier || originalDamage != 0) && super.shouldDamage(explosion, target);
++    public boolean shouldDamageEntity(Explosion explosion, Entity target) {
++        return (target != carrier || originalDamage != 0) && super.shouldDamageEntity(explosion, target);
+     }
+ 
+     @Override
+-    public float calculateDamage(Explosion explosion, Entity target, float exposure) {
++    public float getEntityDamageAmount(Explosion explosion, Entity target, float exposure) {
+         if (electrified && target != carrier && exposure > 0 && target instanceof LivingEntity living && living.isAlive() && !living.isSpectator()
+-                && !(living instanceof ServerPlayerEntity player && player.isCreative())) {
++                && !(living instanceof ServerPlayer player && player.isCreative())) {
+             struck.add(living);
+         }
+-        if (target != carrier) return super.calculateDamage(explosion, target, exposure);
+-        float base = originalDamage >= 0 ? originalDamage : super.calculateDamage(explosion, target, exposure);
++        if (target != carrier) return super.getEntityDamageAmount(explosion, target, exposure);
++        float base = originalDamage >= 0 ? originalDamage : super.getEntityDamageAmount(explosion, target, exposure);
+         return inWater ? base * 0.5F : base;
+     }
+ 
+-    public void strikeTargets(ServerWorld world) {
++    public void strikeTargets(ServerLevel world) {
+         for (LivingEntity target : struck) ChargedMark.strike(world, target);
+     }
+ }
+--- a/src/main/java/uk/aste/kqc/PackSetting.java
++++ b/src/main/java/uk/aste/kqc/PackSetting.java
+@@ -7,15 +7,15 @@
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Map;
+-import net.minecraft.item.Item;
+-import net.minecraft.registry.Registries;
+-import net.minecraft.resource.ResourceManager;
+-import net.minecraft.scoreboard.ScoreHolder;
+-import net.minecraft.scoreboard.ScoreboardCriterion;
+-import net.minecraft.server.network.ServerPlayerEntity;
+-import net.minecraft.text.Text;
+-import net.minecraft.util.Identifier;
+-import net.minecraft.util.JsonHelper;
++import net.minecraft.core.registries.BuiltInRegistries;
++import net.minecraft.network.chat.Component;
++import net.minecraft.resources.Identifier;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.server.packs.resources.ResourceManager;
++import net.minecraft.util.GsonHelper;
++import net.minecraft.world.item.Item;
++import net.minecraft.world.scores.ScoreHolder;
++import net.minecraft.world.scores.criteria.ObjectiveCriteria;
+ 
+ /** Server data resources shared by Fabric mods and vanilla data packs. */
+ record PackSetting(Identifier id, Identifier project, Item icon, JsonObject labels, String objective, boolean global) {
+@@ -25,22 +25,22 @@
+     static List<PackSetting> available(ResourceManager manager, boolean op) {
+         if (cachedManager != manager) {
+             var found = new ArrayList<PackSetting>();
+-            var files = manager.findResources("aste_settings", path -> path.getPath().endsWith(".json"));
++            var files = manager.listResources("aste_settings", path -> path.getPath().endsWith(".json"));
+             for (var entry : files.entrySet().stream().sorted(Map.Entry.comparingByKey()).toList()) {
+-                try (var reader = entry.getValue().getReader()) {
++                try (var reader = entry.getValue().openAsReader()) {
+                     var data = JsonParser.parseReader(reader).getAsJsonObject();
+-                    var labels = JsonHelper.getObject(data, "label");
+-                    if (JsonHelper.getString(labels, "en_us").isBlank()) throw new IllegalArgumentException("Empty English label");
+-                    for (var label : labels.entrySet()) JsonHelper.getString(labels, label.getKey());
+-                    var icon = Registries.ITEM.getOptionalValue(Identifier.of(JsonHelper.getString(data, "icon"))).orElseThrow();
+-                    String objective = JsonHelper.getString(data, "objective");
++                    var labels = GsonHelper.getAsJsonObject(data, "label");
++                    if (GsonHelper.getAsString(labels, "en_us").isBlank()) throw new IllegalArgumentException("Empty English label");
++                    for (var label : labels.entrySet()) GsonHelper.getAsString(labels, label.getKey());
++                    var icon = BuiltInRegistries.ITEM.getOptional(Identifier.parse(GsonHelper.getAsString(data, "icon"))).orElseThrow();
++                    String objective = GsonHelper.getAsString(data, "objective");
+                     if (!objective.matches("[A-Za-z0-9_.+-]{1,16}")) throw new IllegalArgumentException("Invalid objective");
+-                    boolean global = switch (JsonHelper.getString(data, "scope")) {
++                    boolean global = switch (GsonHelper.getAsString(data, "scope")) {
+                         case "player" -> false;
+                         case "server" -> true;
+                         default -> throw new IllegalArgumentException("Unknown scope");
+                     };
+-                    var project = Identifier.of(JsonHelper.getString(data, "project", "aste:loaded/" + entry.getKey().getNamespace()));
++                    var project = Identifier.parse(GsonHelper.getAsString(data, "project", "aste:loaded/" + entry.getKey().getNamespace()));
+                     found.add(new PackSetting(entry.getKey(), project, icon, labels, objective, global));
+                 } catch (IOException | RuntimeException error) {
+                     LogUtils.getLogger().warn("Skipping invalid aste settings entry {}", entry.getKey(), error);
+@@ -52,33 +52,33 @@
+         return op ? cached : cached.stream().filter(setting -> !setting.global()).toList();
+     }
+ 
+-    String label(ServerPlayerEntity player) {
+-        String locale = player.getClientOptions().language();
++    String label(ServerPlayer player) {
++        String locale = player.clientInformation().language();
+         String fallback = switch (HearingAccess.language(locale)) {
+             case CN -> "zh_cn"; case TW -> "zh_tw"; case JA -> "ja_jp"; case EN -> "en_us";
+         };
+-        return JsonHelper.getString(labels, locale, JsonHelper.getString(labels, fallback, labels.get("en_us").getAsString()));
++        return GsonHelper.getAsString(labels, locale, GsonHelper.getAsString(labels, fallback, labels.get("en_us").getAsString()));
+     }
+ 
+-    private ScoreHolder holder(ServerPlayerEntity player) {
+-        return global ? ScoreHolder.fromName("#global") : player;
++    private ScoreHolder holder(ServerPlayer player) {
++        return global ? ScoreHolder.forNameOnly("#global") : player;
+     }
+ 
+-    boolean active(ServerPlayerEntity player) {
+-        var board = player.getEntityWorld().getScoreboard();
+-        var obj = board.getNullableObjective(objective);
+-        var score = obj == null ? null : board.getScore(holder(player), obj);
+-        return score != null && score.getScore() != 0;
++    boolean active(ServerPlayer player) {
++        var board = player.level().getScoreboard();
++        var obj = board.getObjective(objective);
++        var score = obj == null ? null : board.getPlayerScoreInfo(holder(player), obj);
++        return score != null && score.value() != 0;
+     }
+ 
+-    void set(ServerPlayerEntity player, boolean enabled) {
++    void set(ServerPlayer player, boolean enabled) {
+         if (global && !AnnouncementSettings.isOp(player)) return;
+-        var board = player.getEntityWorld().getScoreboard();
+-        var obj = board.getNullableObjective(objective);
+-        if (obj == null) obj = board.addObjective(objective, ScoreboardCriterion.DUMMY, Text.literal(objective),
+-            ScoreboardCriterion.RenderType.INTEGER, false, null);
+-        if (obj.getCriterion() != ScoreboardCriterion.DUMMY) return;
+-        var score = board.getOrCreateScore(holder(player), obj);
+-        score.setScore(enabled ? 1 : 0);
++        var board = player.level().getScoreboard();
++        var obj = board.getObjective(objective);
++        if (obj == null) obj = board.addObjective(objective, ObjectiveCriteria.DUMMY, Component.literal(objective),
++            ObjectiveCriteria.RenderType.INTEGER, false, null);
++        if (obj.getCriteria() != ObjectiveCriteria.DUMMY) return;
++        var score = board.getOrCreatePlayerScore(holder(player), obj);
++        score.set(enabled ? 1 : 0);
+     }
+ }
+--- a/src/main/java/uk/aste/kqc/SettingsMenu.java
++++ b/src/main/java/uk/aste/kqc/SettingsMenu.java
+@@ -1,48 +1,48 @@
+ package uk.aste.kqc;
+ 
+-import net.minecraft.server.network.ServerPlayerEntity;
+-import net.minecraft.text.MutableText;
+-import net.minecraft.text.Text;
+-import net.minecraft.util.Formatting;
+-import net.minecraft.util.Identifier;
++import net.minecraft.ChatFormatting;
++import net.minecraft.network.chat.Component;
++import net.minecraft.network.chat.MutableComponent;
++import net.minecraft.resources.Identifier;
++import net.minecraft.server.level.ServerPlayer;
+ 
+ public final class SettingsMenu {
+-    private static final Formatting HEADING = Formatting.LIGHT_PURPLE;
+-    private static final Formatting CONTROL = Formatting.AQUA;
++    private static final ChatFormatting HEADING = ChatFormatting.LIGHT_PURPLE;
++    private static final ChatFormatting CONTROL = ChatFormatting.AQUA;
+     private static final int PAGE_SIZE = 5;
+     private static final String PAGE = "/aste settings ";
+     private SettingsMenu() {}
+ 
+-    private static MutableText menuText() {
+-        return Text.empty().styled(style -> style.withShadowColor(0xFF181818));
+-    }
+-
+-    record Project(Identifier id, Text title) {}
+-
+-    private static void sendMenu(ServerPlayerEntity player, Text menu) {
+-        player.sendMessage(Text.literal("\n".repeat(20)), false);
++    private static MutableComponent menuText() {
++        return Component.empty().withStyle(style -> style.withShadowColor(0xFF181818));
++    }
++
++    record Project(Identifier id, Component title) {}
++
++    private static void sendMenu(ServerPlayer player, Component menu) {
++        player.sendSystemMessage(Component.literal("\n".repeat(20)), false);
+         // Give each visible row its own chat component and preserve the style of each clickable span.
+-        var row = Text.empty();
++        var row = Component.empty();
+         menu.visit((style, span) -> {
+             String[] fragments = span.split("\\n", -1);
+             for (int i = 0; i < fragments.length; i++) {
+                 if (i > 0) {
+-                    player.sendMessage(row.copy(), false);
++                    player.sendSystemMessage(row.copy(), false);
+                     row.getSiblings().clear();
+                 }
+-                if (!fragments[i].isEmpty()) row.append(Text.literal(fragments[i]).setStyle(style));
++                if (!fragments[i].isEmpty()) row.append(Component.literal(fragments[i]).setStyle(style));
+             }
+             return java.util.Optional.empty();
+-        }, net.minecraft.text.Style.EMPTY);
+-        player.sendMessage(row, false);
+-    }
+-
+-    static java.util.List<Project> projects(ServerPlayerEntity player) {
+-        var server = player.getEntityWorld().getServer();
++        }, net.minecraft.network.chat.Style.EMPTY);
++        player.sendSystemMessage(row, false);
++    }
++
++    static java.util.List<Project> projects(ServerPlayer player) {
++        var server = player.level().getServer();
+         var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
+         var found = new java.util.TreeMap<Identifier, Project>();
+         var represented = new java.util.HashSet<String>();
+-        for (var entry : server.getAdvancementLoader().getAdvancements()) {
++        for (var entry : server.getAdvancements().getAllAdvancements()) {
+             var id = entry.id();
+             if (!id.getNamespace().equals("aste") || !id.getPath().startsWith("loaded/")) continue;
+             String slug = id.getPath().substring("loaded/".length());
+@@ -50,40 +50,40 @@
+             var owner = loader.getModContainer(slug);
+             if (owner.isEmpty()) owner = loader.getAllMods().stream().filter(mod -> mod.findPath(resource).isPresent()).findFirst();
+             owner.ifPresent(mod -> represented.add(mod.getMetadata().getId()));
+-            Text fallback = Text.literal(owner.map(mod -> mod.getMetadata().getName()).orElse(slug));
+-            Text title = entry.value().display().map(d -> d.getTitle()).orElse(fallback);
+-            if (title.getContent() instanceof net.minecraft.text.TranslatableTextContent translation && translation.getFallback() == null)
+-                title = Text.translatableWithFallback(translation.getKey(), fallback.getString(), translation.getArgs());
++            Component fallback = Component.literal(owner.map(mod -> mod.getMetadata().getName()).orElse(slug));
++            Component title = entry.value().display().map(d -> d.getTitle()).orElse(fallback);
++            if (title.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents translation && translation.getFallback() == null)
++                title = Component.translatableWithFallback(translation.getKey(), fallback.getString(), translation.getArgs());
+             found.put(id, new Project(id, title));
+         }
+         for (var mod : loader.getAllMods()) {
+             var meta = mod.getMetadata();
+             if (represented.contains(meta.getId()) || meta.getAuthors().stream().noneMatch(author -> author.getName().equalsIgnoreCase("aste"))) continue;
+-            var id = Identifier.of("aste", "loaded/" + meta.getId());
+-            found.putIfAbsent(id, new Project(id, Text.literal(meta.getName())));
++            var id = Identifier.fromNamespaceAndPath("aste", "loaded/" + meta.getId());
++            found.putIfAbsent(id, new Project(id, Component.literal(meta.getName())));
+         }
+         return java.util.List.copyOf(found.values());
+     }
+ 
+-    public static void directory(ServerPlayerEntity player, int requested) {
++    public static void directory(ServerPlayer player, int requested) {
+         var lang = HearingAccess.of(player);
+         var projects = projects(player);
+         int pages = Math.max(1, Math.ceilDiv(projects.size(), PAGE_SIZE));
+         int page = Math.clamp(requested, 1, pages);
+         var menu = menuText();
+         boolean op = AnnouncementSettings.isOp(player);
+-        var settings = AnnouncementSettings.get(player.getEntityWorld().getServer());
+-        menu.append(Text.literal(lang.local("Client Settings", "个人设置", "個人設定", "個人設定")).formatted(HEADING, Formatting.BOLD));
+-        toggle(menu, lang, lang.hearingLabel, HearingAccess.ACCESSIBILITY, player.getCommandTags().contains(HearingAccess.TAG));
+-        toggle(menu, lang, lang.dismissLabel(), "/aste dismiss", player.getCommandTags().contains(HearingAccess.DISMISSED));
++        var settings = AnnouncementSettings.get(player.level().getServer());
++        menu.append(Component.literal(lang.local("Client Settings", "个人设置", "個人設定", "個人設定")).withStyle(HEADING, ChatFormatting.BOLD));
++        toggle(menu, lang, lang.hearingLabel, HearingAccess.ACCESSIBILITY, player.entityTags().contains(HearingAccess.TAG));
++        toggle(menu, lang, lang.dismissLabel(), "/aste dismiss", player.entityTags().contains(HearingAccess.DISMISSED));
+         if (op) {
+-            menu.append("\n\n").append(Text.literal(lang.local("Server Settings", "服务器设置", "伺服器設定", "サーバー設定") + " · " + lang.opLabel()).formatted(HEADING, Formatting.BOLD));
++            menu.append("\n\n").append(Component.literal(lang.local("Server Settings", "服务器设置", "伺服器設定", "サーバー設定") + " · " + lang.opLabel()).withStyle(HEADING, ChatFormatting.BOLD));
+             menu.append("\n").append(settingName(lang.noticeSetting())).append("\n");
+             for (var preset : AnnouncementSettings.Preset.values()) {
+                 option(menu, lang.presetLabel(preset), "/aste announcement show " + preset.id(), settings.matches(preset));
+             }
+         }
+-        var resources = player.getEntityWorld().getServer().getResourceManager();
++        var resources = player.level().getServer().getResourceManager();
+         var withSettings = PackSetting.available(resources, true).stream().map(PackSetting::project).collect(java.util.stream.Collectors.toSet());
+         var registered = projects.stream().map(e -> e.id()).collect(java.util.stream.Collectors.toSet());
+         int start = (page - 1) * PAGE_SIZE;
+@@ -91,21 +91,21 @@
+         for (boolean configurable : new boolean[]{true, false}) {
+             String heading = configurable ? lang.local("Per Mod Settings", "各模组设置", "各模組設定", "Mod 別設定")
+                 : lang.local("Mods without Settings", "无设置的模组", "無設定的模組", "設定のない Mod");
+-            menu.append("\n\n").append(Text.literal(heading).formatted(HEADING, Formatting.BOLD));
++            menu.append("\n\n").append(Component.literal(heading).withStyle(HEADING, ChatFormatting.BOLD));
+             boolean any = false;
+             for (var project : visible) {
+                 var id = project.id();
+                 boolean kqc = id.equals(HearingAccess.PROJECT);
+                 if ((kqc || withSettings.contains(id)) != configurable) continue;
+-                var name = kqc ? Text.literal(lang.title) : project.title().copy();
++                var name = kqc ? Component.literal(lang.title) : project.title().copy();
+                 var owner = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(id.getPath().substring("loaded/".length()));
+                 var creativeTab = owner.map(mod -> mod.getMetadata().getCustomValue("aste:creative_tab"))
+                     .filter(value -> value.getType() == net.fabricmc.loader.api.metadata.CustomValue.CvType.STRING)
+                     .map(value -> Identifier.tryParse(value.getAsString()));
+                 String command = !configurable && creativeTab.isPresent() ? "/aste catalog " + creativeTab.get() : kqc ? PAGE + "kqc" : PAGE + "project " + id + " 1";
+-                menu.append("\n").append(name.styled(style -> configurable || creativeTab.isPresent() ? style.withColor(Formatting.GREEN).withUnderline(true)
+-                    .withClickEvent(new net.minecraft.text.ClickEvent.RunCommand(command))
+-                    : style.withColor(Formatting.GREEN)));
++                menu.append("\n").append(name.withStyle(style -> configurable || creativeTab.isPresent() ? style.withColor(ChatFormatting.GREEN).withUnderlined(true)
++                    .withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand(command))
++                    : style.withColor(ChatFormatting.GREEN)));
+                 any = true;
+             }
+             if (configurable && PackSetting.available(resources, op).stream().anyMatch(entry -> !registered.contains(entry.project()))) {
+@@ -113,7 +113,7 @@
+                     PAGE + (op ? 4 : 2), CONTROL));
+                 any = true;
+             }
+-            if (!any) menu.append("\n").append(Text.literal(lang.local("None", "无", "無", "なし")).formatted(Formatting.GRAY));
++            if (!any) menu.append("\n").append(Component.literal(lang.local("None", "无", "無", "なし")).withStyle(ChatFormatting.GRAY));
+         }
+         if (pages > 1) {
+             menu.append("\n");
+@@ -124,14 +124,14 @@
+         sendMenu(player, menu);
+     }
+ 
+-    public static void projectPage(ServerPlayerEntity player, Identifier id, int requested) {
++    public static void projectPage(ServerPlayer player, Identifier id, int requested) {
+         var project = projects(player).stream().filter(e -> e.id().equals(id)).findFirst();
+         if (project.isEmpty()) { directory(player, 1); return; }
+         var lang = HearingAccess.of(player);
+-        var entries = PackSetting.available(player.getEntityWorld().getServer().getResourceManager(), AnnouncementSettings.isOp(player))
++        var entries = PackSetting.available(player.level().getServer().getResourceManager(), AnnouncementSettings.isOp(player))
+             .stream().filter(e -> e.project().equals(id)).toList();
+         var menu = menuText();
+-        menu.append(project.get().title().copy().formatted(HEADING, Formatting.BOLD));
++        menu.append(project.get().title().copy().withStyle(HEADING, ChatFormatting.BOLD));
+         int pages = Math.max(1, Math.ceilDiv(entries.size(), PAGE_SIZE));
+         int page = Math.clamp(requested, 1, pages);
+         int start = (page - 1) * PAGE_SIZE;
+@@ -147,21 +147,21 @@
+         sendMenu(player, menu);
+     }
+ 
+-    public static void openKqc(ServerPlayerEntity player) {
++    public static void openKqc(ServerPlayer player) {
+         if (AnnouncementSettings.isOp(player)) {
+             show(player, 2);
+             return;
+         }
+         var lang = HearingAccess.of(player);
+-        var menu = menuText().append(Text.literal(lang.title).formatted(HEADING, Formatting.BOLD));
++        var menu = menuText().append(Component.literal(lang.title).withStyle(HEADING, ChatFormatting.BOLD));
+         menu.append("\n").append(lang.local("These settings are managed by server operators.", "此模组的设置由 OP 管理。", "此模組的設定由 OP 管理。", "この Mod の設定は OP が管理します。"))
+             .append("\n").append(HearingAccess.action(lang.settingsLabel(), "/aste settings", CONTROL));
+         sendMenu(player, menu);
+     }
+ 
+-    public static void show(ServerPlayerEntity player, int requestedPage) {
++    public static void show(ServerPlayer player, int requestedPage) {
+         var lang = HearingAccess.of(player);
+-        var server = player.getEntityWorld().getServer();
++        var server = player.level().getServer();
+         var settings = AnnouncementSettings.get(server);
+         boolean op = AnnouncementSettings.isOp(player);
+         var entries = PackSetting.available(server.getResourceManager(), op);
+@@ -174,7 +174,7 @@
+         }
+         var menu = menuText();
+         String section = page == 3 && op ? lang.local("Lightning", "落雷", "落雷", "落雷") : page == 2 && op ? lang.title : lang.settingsLabel();
+-        menu.append(Text.literal(section).formatted(HEADING, Formatting.BOLD));
++        menu.append(Component.literal(section).withStyle(HEADING, ChatFormatting.BOLD));
+         if (page == 2 && op) {
+             menu.append("\n\n").append(settingName(lang.local("Creeper mode", "苦力怕模式", "苦力怕模式", "クリーパーのモード"))).append("  ");
+             for (var mode : AnnouncementSettings.CreeperMode.values()) {
+@@ -219,9 +219,9 @@
+         sendMenu(player, menu);
+     }
+ 
+-    public static int setEntry(ServerPlayerEntity player, Identifier id, boolean enabled) {
++    public static int setEntry(ServerPlayer player, Identifier id, boolean enabled) {
+         boolean op = AnnouncementSettings.isOp(player);
+-        var entries = PackSetting.available(player.getEntityWorld().getServer().getResourceManager(), op);
++        var entries = PackSetting.available(player.level().getServer().getResourceManager(), op);
+         for (int i = 0; i < entries.size(); i++) {
+             var entry = entries.get(i);
+             if (entry.id().equals(id)) {
+@@ -237,7 +237,7 @@
+         return 0;
+     }
+ 
+-    private static void chain(MutableText menu, HearingAccess lang, AnnouncementSettings settings, AnnouncementSettings.Channel channel) {
++    private static void chain(MutableComponent menu, HearingAccess lang, AnnouncementSettings settings, AnnouncementSettings.Channel channel) {
+         boolean lightning = channel == AnnouncementSettings.Channel.LIGHTNING;
+         boolean available = !lightning || settings.lightning(AnnouncementSettings.Stage.VICTIM).victim();
+         var rule = settings.chain(channel);
+@@ -254,9 +254,9 @@
+                 "印記到期時，爆炸能波及的目標可以獲得新印記。",
+                 "印の時間が切れると、爆風が届く対象に新しい印を付けます。");
+         menu.append("\n\n").append(explained(name, chainHint))
+-            .append(Text.literal(" ⚠").formatted(Formatting.GOLD)).append(" ");
++            .append(Component.literal(" ⚠").withStyle(ChatFormatting.GOLD)).append(" ");
+         if (!available) {
+-            menu.append("\n  ").append(Text.literal(lang.local("Requires lightning to strike blast targets.", "需对周围受击者落雷", "需對周圍受擊者落雷", "周囲の被弾者への落雷が必要")).formatted(Formatting.GRAY));
++            menu.append("\n  ").append(Component.literal(lang.local("Requires lightning to strike blast targets.", "需对周围受击者落雷", "需對周圍受擊者落雷", "周囲の被弾者への落雷が必要")).withStyle(ChatFormatting.GRAY));
+             return;
+         }
+         var yes = lang.local("Yes", "是", "是", "はい");
+@@ -283,46 +283,46 @@
+         option(menu, no, command + " skip disable", !rule.skip());
+     }
+ 
+-    private static MutableText explained(String name, String hint) {
+-        return settingName(name).styled(style -> style.withHoverEvent(
+-            new net.minecraft.text.HoverEvent.ShowText( Text.literal(hint))));
+-    }
+-
+-    private static MutableText settingName(String name) {
+-        return Text.literal(name).styled(style -> style.withColor(0x96C7FF));
+-    }
+-
+-    private static void number(MutableText menu, HearingAccess lang, String command, int current, int min, int max) {
++    private static MutableComponent explained(String name, String hint) {
++        return settingName(name).withStyle(style -> style.withHoverEvent(
++            new net.minecraft.network.chat.HoverEvent.ShowText( Component.literal(hint))));
++    }
++
++    private static MutableComponent settingName(String name) {
++        return Component.literal(name).withStyle(style -> style.withColor(0x96C7FF));
++    }
++
++    private static void number(MutableComponent menu, HearingAccess lang, String command, int current, int min, int max) {
+         String hint = lang.local("Edit value and press Enter", "输入数值后按回车", "輸入數值後按 Enter", "数値を入力して Enter");
+         if (current > min) menu.append(HearingAccess.action("−", command + " " + (current - 1), CONTROL));
+-        else menu.append(Text.literal("[−]"));
++        else menu.append(Component.literal("[−]"));
+         var value = current == 0 ? lang.local("Unlimited", "无限", "無限", "無制限") : Integer.toString(current);
+-        menu.append(" ").append(Text.literal("[" + value + " ✎]").styled(style -> style.withColor(CONTROL)
+-            .withUnderline(true).withClickEvent(new net.minecraft.text.ClickEvent.SuggestCommand(command + " "))
+-            .withHoverEvent(new net.minecraft.text.HoverEvent.ShowText( Text.literal(hint)))));
++        menu.append(" ").append(Component.literal("[" + value + " ✎]").withStyle(style -> style.withColor(CONTROL)
++            .withUnderlined(true).withClickEvent(new net.minecraft.network.chat.ClickEvent.SuggestCommand(command + " "))
++            .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText( Component.literal(hint)))));
+         menu.append(" ");
+         if (current < max) menu.append(HearingAccess.action("+", command + " " + (current + 1), CONTROL));
+-        else menu.append(Text.literal("[+]"));
+-    }
+-
+-    private static void adminHeading(MutableText menu, HearingAccess lang) {
+-        menu.append("\n\n").append(Text.literal(lang.opLabel()).formatted(HEADING, Formatting.BOLD));
+-    }
+-
+-    private static void toggle(MutableText menu, HearingAccess lang, String name, String command, boolean enabled) {
++        else menu.append(Component.literal("[+]"));
++    }
++
++    private static void adminHeading(MutableComponent menu, HearingAccess lang) {
++        menu.append("\n\n").append(Component.literal(lang.opLabel()).withStyle(HEADING, ChatFormatting.BOLD));
++    }
++
++    private static void toggle(MutableComponent menu, HearingAccess lang, String name, String command, boolean enabled) {
+         menu.append("\n").append(settingName(name)).append("  ");
+         option(menu, lang.toggleLabel(true), command + " enable", enabled);
+         option(menu, lang.toggleLabel(false), command + " disable", !enabled);
+     }
+ 
+-    private static void option(MutableText menu, String label, String command, boolean selected) {
+-        var button = HearingAccess.action(selected ? "✓ " + label : label, command, selected ? CONTROL : Formatting.WHITE).copy();
+-        if (selected) button.formatted(Formatting.BOLD);
++    private static void option(MutableComponent menu, String label, String command, boolean selected) {
++        var button = HearingAccess.action(selected ? "✓ " + label : label, command, selected ? CONTROL : ChatFormatting.WHITE).copy();
++        if (selected) button.withStyle(ChatFormatting.BOLD);
+         menu.append(button).append(" ");
+     }
+ 
+-    private static Text nav(String label, boolean available, int target) {
++    private static Component nav(String label, boolean available, int target) {
+         return available ? HearingAccess.action(label, PAGE + target, CONTROL)
+-            : Text.literal("[" + label + "]").formatted(Formatting.GRAY);
++            : Component.literal("[" + label + "]").withStyle(ChatFormatting.GRAY);
+     }
+ }
+--- a/src/main/java/uk/aste/kqc/mixin/AccessCommandsMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/AccessCommandsMixin.java
+@@ -1,123 +1,123 @@
+ package uk.aste.kqc.mixin;
+ 
+-import net.minecraft.server.command.CommandManager;
+-import net.minecraft.command.argument.IdentifierArgumentType;
+ import com.mojang.brigadier.arguments.IntegerArgumentType;
+ import uk.aste.kqc.SettingsMenu;
+ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+-import net.minecraft.server.network.ServerPlayerEntity;
+-import net.minecraft.command.CommandRegistryAccess;
+-import net.minecraft.text.Text;
++import net.minecraft.commands.CommandBuildContext;
++import net.minecraft.commands.CommandSourceStack;
++import net.minecraft.commands.Commands;
++import net.minecraft.commands.arguments.IdentifierArgument;
++import net.minecraft.network.chat.Component;
++import net.minecraft.server.level.ServerPlayer;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.*;
+ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+ import uk.aste.kqc.HearingAccess;
+ import uk.aste.kqc.AnnouncementSettings;
+-import net.minecraft.server.command.ServerCommandSource;
+ import org.spongepowered.asm.mixin.Unique;
+ 
+-@Mixin(CommandManager.class)
++@Mixin(Commands.class)
+ abstract class AccessCommandsMixin {
+     @Inject(method = "<init>", at = @At("RETURN"))
+-    private void kqc$commands(CommandManager.RegistrationEnvironment env, CommandRegistryAccess registry, CallbackInfo ci) {
+-        ((CommandManager)(Object)this).getDispatcher().register(CommandManager.literal("aste")
+-            .then(CommandManager.literal("notice").executes(ctx -> kqc$notice(ctx.getSource())))
+-            .then(CommandManager.literal("kqc_mark_duration").requires(AccessCommandsMixin::kqc$isAdmin)
+-                .then(CommandManager.argument("seconds", IntegerArgumentType.integer(1, AnnouncementSettings.MAX_MARK_SECONDS)).executes(ctx -> {
++    private void kqc$commands(Commands.CommandSelection env, CommandBuildContext registry, CallbackInfo ci) {
++        ((Commands)(Object)this).getDispatcher().register(Commands.literal("aste")
++            .then(Commands.literal("notice").executes(ctx -> kqc$notice(ctx.getSource())))
++            .then(Commands.literal("kqc_mark_duration").requires(AccessCommandsMixin::kqc$isAdmin)
++                .then(Commands.argument("seconds", IntegerArgumentType.integer(1, AnnouncementSettings.MAX_MARK_SECONDS)).executes(ctx -> {
+                     var source = ctx.getSource();
+                     int seconds = IntegerArgumentType.getInteger(ctx, "seconds");
+                     AnnouncementSettings.get(source.getServer()).setMarkSeconds(seconds);
+-                    if (source.getEntity() instanceof ServerPlayerEntity player) SettingsMenu.show(player, 2);
+-                    else source.sendFeedback(() -> Text.literal(seconds + " s"), false);
++                    if (source.getEntity() instanceof ServerPlayer player) SettingsMenu.show(player, 2);
++                    else source.sendSuccess(() -> Component.literal(seconds + " s"), false);
+                     return 1;
+                 })))
+             .then(kqc$creeperModes())
+-            .then(CommandManager.literal("kqc_mark_limit").requires(AccessCommandsMixin::kqc$isAdmin)
+-                .then(CommandManager.argument("count", IntegerArgumentType.integer(0)).executes(ctx -> {
++            .then(Commands.literal("kqc_mark_limit").requires(AccessCommandsMixin::kqc$isAdmin)
++                .then(Commands.argument("count", IntegerArgumentType.integer(0)).executes(ctx -> {
+                     var source = ctx.getSource();
+                     AnnouncementSettings.get(source.getServer()).setInitialLimit(IntegerArgumentType.getInteger(ctx, "count"));
+-                    if (source.getEntity() instanceof ServerPlayerEntity player) SettingsMenu.show(player, 2);
++                    if (source.getEntity() instanceof ServerPlayer player) SettingsMenu.show(player, 2);
+                     return 1;
+                 })))
+             .then(kqc$lightningModes()).then(kqc$chainRules())
+-            .then(CommandManager.literal("kqc_creeper_explosion").requires(AccessCommandsMixin::kqc$isAdmin)
+-                .then(CommandManager.literal("enable").executes(ctx -> kqc$creeperExplosion(ctx.getSource(), true)))
+-                .then(CommandManager.literal("disable").executes(ctx -> kqc$creeperExplosion(ctx.getSource(), false))))
+-            .then(CommandManager.literal("kqc_griefing").requires(AccessCommandsMixin::kqc$isAdmin)
+-                .then(CommandManager.literal("enable").executes(ctx -> kqc$griefing(ctx.getSource(), true)))
+-                .then(CommandManager.literal("disable").executes(ctx -> kqc$griefing(ctx.getSource(), false))))
+-            .then(CommandManager.literal("announcement").executes(ctx -> kqc$notice(ctx.getSource()))
+-                .then(CommandManager.literal("settings").requires(AccessCommandsMixin::kqc$isAdmin).executes(ctx -> {
+-                    var player = ctx.getSource().getPlayerOrThrow();
++            .then(Commands.literal("kqc_creeper_explosion").requires(AccessCommandsMixin::kqc$isAdmin)
++                .then(Commands.literal("enable").executes(ctx -> kqc$creeperExplosion(ctx.getSource(), true)))
++                .then(Commands.literal("disable").executes(ctx -> kqc$creeperExplosion(ctx.getSource(), false))))
++            .then(Commands.literal("kqc_griefing").requires(AccessCommandsMixin::kqc$isAdmin)
++                .then(Commands.literal("enable").executes(ctx -> kqc$griefing(ctx.getSource(), true)))
++                .then(Commands.literal("disable").executes(ctx -> kqc$griefing(ctx.getSource(), false))))
++            .then(Commands.literal("announcement").executes(ctx -> kqc$notice(ctx.getSource()))
++                .then(Commands.literal("settings").requires(AccessCommandsMixin::kqc$isAdmin).executes(ctx -> {
++                    var player = ctx.getSource().getPlayerOrException();
+                     HearingAccess.of(player).policies(player);
+                     return 1;
+                 })).then(kqc$presets()).then(kqc$policy("players", false)).then(kqc$policy("ops", true)))
+-            .then(CommandManager.literal("dismiss").executes(ctx -> {
+-                var player = ctx.getSource().getPlayerOrThrow();
+-                return kqc$dismiss(player, !player.getCommandTags().contains(HearingAccess.DISMISSED));
+-            }).then(CommandManager.literal("enable").executes(ctx -> kqc$dismiss(ctx.getSource().getPlayerOrThrow(), true)))
+-              .then(CommandManager.literal("disable").executes(ctx -> kqc$dismiss(ctx.getSource().getPlayerOrThrow(), false))))
++            .then(Commands.literal("dismiss").executes(ctx -> {
++                var player = ctx.getSource().getPlayerOrException();
++                return kqc$dismiss(player, !player.entityTags().contains(HearingAccess.DISMISSED));
++            }).then(Commands.literal("enable").executes(ctx -> kqc$dismiss(ctx.getSource().getPlayerOrException(), true)))
++              .then(Commands.literal("disable").executes(ctx -> kqc$dismiss(ctx.getSource().getPlayerOrException(), false))))
+             .executes(ctx -> kqc$notice(ctx.getSource()))
+-            .then(CommandManager.literal("settings").executes(ctx -> {
+-                var player = ctx.getSource().getPlayerOrThrow();
++            .then(Commands.literal("settings").executes(ctx -> {
++                var player = ctx.getSource().getPlayerOrException();
+                 SettingsMenu.directory(player, 1);
+                 return 1;
+-            }).then(CommandManager.literal("kqc").executes(ctx -> {
+-                SettingsMenu.openKqc(ctx.getSource().getPlayerOrThrow());
+-                return 1;
+-            })).then(CommandManager.literal("project").then(CommandManager.argument("project", IdentifierArgumentType.identifier())
+-                .then(CommandManager.argument("page", IntegerArgumentType.integer(1)).executes(ctx -> {
+-                    SettingsMenu.projectPage(ctx.getSource().getPlayerOrThrow(), IdentifierArgumentType.getIdentifier(ctx, "project"),
++            }).then(Commands.literal("kqc").executes(ctx -> {
++                SettingsMenu.openKqc(ctx.getSource().getPlayerOrException());
++                return 1;
++            })).then(Commands.literal("project").then(Commands.argument("project", IdentifierArgument.id())
++                .then(Commands.argument("page", IntegerArgumentType.integer(1)).executes(ctx -> {
++                    SettingsMenu.projectPage(ctx.getSource().getPlayerOrException(), IdentifierArgument.getId(ctx, "project"),
+                         IntegerArgumentType.getInteger(ctx, "page"));
+                     return 1;
+-                })))).then(CommandManager.literal("directory").then(CommandManager.argument("number", IntegerArgumentType.integer(1))
++                })))).then(Commands.literal("directory").then(Commands.argument("number", IntegerArgumentType.integer(1))
+                 .executes(ctx -> {
+-                    SettingsMenu.directory(ctx.getSource().getPlayerOrThrow(), IntegerArgumentType.getInteger(ctx, "number"));
+-                    return 1;
+-                }))).then(CommandManager.argument("page", IntegerArgumentType.integer(1)).executes(ctx -> {
+-                SettingsMenu.show(ctx.getSource().getPlayerOrThrow(), IntegerArgumentType.getInteger(ctx, "page"));
+-                return 1;
+-            })).then(CommandManager.literal("entry").then(CommandManager.argument("id", IdentifierArgumentType.identifier())
++                    SettingsMenu.directory(ctx.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(ctx, "number"));
++                    return 1;
++                }))).then(Commands.argument("page", IntegerArgumentType.integer(1)).executes(ctx -> {
++                SettingsMenu.show(ctx.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(ctx, "page"));
++                return 1;
++            })).then(Commands.literal("entry").then(Commands.argument("id", IdentifierArgument.id())
+                 .then(kqc$entryValue("enable", true)).then(kqc$entryValue("disable", false)))))
+-            .then(CommandManager.literal("accessibility")
++            .then(Commands.literal("accessibility")
+                 .executes(ctx -> {
+-                    var player = ctx.getSource().getPlayerOrThrow();
+-                    return kqc$accessibility(player, !player.getCommandTags().contains(HearingAccess.TAG));
++                    var player = ctx.getSource().getPlayerOrException();
++                    return kqc$accessibility(player, !player.entityTags().contains(HearingAccess.TAG));
+                 })
+-                .then(CommandManager.literal("enable").executes(ctx ->
+-                    kqc$accessibility(ctx.getSource().getPlayerOrThrow(), true)))
+-                .then(CommandManager.literal("disable").executes(ctx ->
+-                    kqc$accessibility(ctx.getSource().getPlayerOrThrow(), false)))));
+-    }
+-
+-    @Unique private static LiteralArgumentBuilder<ServerCommandSource> kqc$creeperModes() {
+-        var branch = CommandManager.literal("kqc_mode").requires(AccessCommandsMixin::kqc$isAdmin);
++                .then(Commands.literal("enable").executes(ctx ->
++                    kqc$accessibility(ctx.getSource().getPlayerOrException(), true)))
++                .then(Commands.literal("disable").executes(ctx ->
++                    kqc$accessibility(ctx.getSource().getPlayerOrException(), false)))));
++    }
++
++    @Unique private static LiteralArgumentBuilder<CommandSourceStack> kqc$creeperModes() {
++        var branch = Commands.literal("kqc_mode").requires(AccessCommandsMixin::kqc$isAdmin);
+         for (var mode : AnnouncementSettings.CreeperMode.values()) {
+-            branch.then(CommandManager.literal(mode.name().toLowerCase(java.util.Locale.ROOT)).executes(ctx -> {
++            branch.then(Commands.literal(mode.name().toLowerCase(java.util.Locale.ROOT)).executes(ctx -> {
+                 var source = ctx.getSource();
+                 AnnouncementSettings.get(source.getServer()).setCreeperMode(mode);
+-                if (source.getEntity() instanceof ServerPlayerEntity player) SettingsMenu.show(player, 2);
++                if (source.getEntity() instanceof ServerPlayer player) SettingsMenu.show(player, 2);
+                 return 1;
+             }));
+         }
+         return branch;
+     }
+ 
+-    @Unique private static LiteralArgumentBuilder<ServerCommandSource> kqc$entryValue(String name, boolean enabled) {
+-        return CommandManager.literal(name).executes(ctx -> SettingsMenu.setEntry(ctx.getSource().getPlayerOrThrow(),
+-            IdentifierArgumentType.getIdentifier(ctx, "id"), enabled));
+-    }
+-
+-    @Unique private static LiteralArgumentBuilder<ServerCommandSource> kqc$lightningModes() {
+-        var branch = CommandManager.literal("kqc_lightning").requires(AccessCommandsMixin::kqc$isAdmin);
++    @Unique private static LiteralArgumentBuilder<CommandSourceStack> kqc$entryValue(String name, boolean enabled) {
++        return Commands.literal(name).executes(ctx -> SettingsMenu.setEntry(ctx.getSource().getPlayerOrException(),
++            IdentifierArgument.getId(ctx, "id"), enabled));
++    }
++
++    @Unique private static LiteralArgumentBuilder<CommandSourceStack> kqc$lightningModes() {
++        var branch = Commands.literal("kqc_lightning").requires(AccessCommandsMixin::kqc$isAdmin);
+         for (var stage : AnnouncementSettings.Stage.values()) {
+-            var stageBranch = CommandManager.literal(stage.id());
++            var stageBranch = Commands.literal(stage.id());
+             for (var mode : AnnouncementSettings.Lightning.values()) {
+-                stageBranch.then(CommandManager.literal(mode.id()).executes(ctx -> {
++                stageBranch.then(Commands.literal(mode.id()).executes(ctx -> {
+                     var source = ctx.getSource();
+                     AnnouncementSettings.get(source.getServer()).setLightning(stage, mode);
+-                    if (source.getEntity() instanceof ServerPlayerEntity player) SettingsMenu.show(player, 3);
+-                    else source.sendFeedback(() -> Text.literal(mode.id()), false);
++                    if (source.getEntity() instanceof ServerPlayer player) SettingsMenu.show(player, 3);
++                    else source.sendSuccess(() -> Component.literal(mode.id()), false);
+                     return 1;
+                 }));
+             }
+@@ -126,96 +126,96 @@
+         return branch;
+     }
+ 
+-    @Unique private static LiteralArgumentBuilder<ServerCommandSource> kqc$chainRules() {
+-        var root = CommandManager.literal("kqc_fusion").requires(AccessCommandsMixin::kqc$isAdmin);
++    @Unique private static LiteralArgumentBuilder<CommandSourceStack> kqc$chainRules() {
++        var root = Commands.literal("kqc_fusion").requires(AccessCommandsMixin::kqc$isAdmin);
+         for (var channel : AnnouncementSettings.Channel.values()) {
+-            var branch = CommandManager.literal(channel.id());
+-            var skip = CommandManager.literal("skip");
++            var branch = Commands.literal(channel.id());
++            var skip = Commands.literal("skip");
+             for (boolean value : new boolean[]{true, false}) {
+                 String name = value ? "enable" : "disable";
+-                branch.then(CommandManager.literal(name).executes(ctx ->
++                branch.then(Commands.literal(name).executes(ctx ->
+                     kqc$setRule(ctx.getSource(), channel, rule -> rule.withEnabled(value))));
+-                skip.then(CommandManager.literal(name).executes(ctx ->
++                skip.then(Commands.literal(name).executes(ctx ->
+                     kqc$setRule(ctx.getSource(), channel, rule -> rule.withSkip(value))));
+             }
+-            branch.then(skip).then(CommandManager.literal("limit").then(CommandManager.argument("count", IntegerArgumentType.integer(0))
++            branch.then(skip).then(Commands.literal("limit").then(Commands.argument("count", IntegerArgumentType.integer(0))
+                 .executes(ctx -> kqc$setRule(ctx.getSource(), channel, rule -> rule.withLimit(IntegerArgumentType.getInteger(ctx, "count"))))));
+             root.then(branch);
+         }
+         return root;
+     }
+ 
+-    @Unique private static int kqc$setRule(ServerCommandSource source, AnnouncementSettings.Channel channel,
++    @Unique private static int kqc$setRule(CommandSourceStack source, AnnouncementSettings.Channel channel,
+             java.util.function.UnaryOperator<AnnouncementSettings.ChainRule> update) {
+         var settings = AnnouncementSettings.get(source.getServer());
+         settings.setChain(channel, update.apply(settings.chain(channel)));
+-        if (source.getEntity() instanceof ServerPlayerEntity player) SettingsMenu.show(player, channel == AnnouncementSettings.Channel.LIGHTNING ? 3 : 2);
+-        else source.sendFeedback(() -> Text.literal(channel.id() + " " + settings.chain(channel)), false);
+-        return 1;
+-    }
+-
+-    @Unique private static int kqc$notice(ServerCommandSource source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+-        var player = source.getPlayerOrThrow();
++        if (source.getEntity() instanceof ServerPlayer player) SettingsMenu.show(player, channel == AnnouncementSettings.Channel.LIGHTNING ? 3 : 2);
++        else source.sendSuccess(() -> Component.literal(channel.id() + " " + settings.chain(channel)), false);
++        return 1;
++    }
++
++    @Unique private static int kqc$notice(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
++        var player = source.getPlayerOrException();
+         HearingAccess.of(player).welcome(player);
+         return 1;
+     }
+ 
+-    @Unique private static boolean kqc$isAdmin(ServerCommandSource source) {
+-        return source.getEntity() instanceof ServerPlayerEntity player
+-            ? AnnouncementSettings.isOp(player) : CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK).test(source);
+-    }
+-
+-    @Unique private static int kqc$creeperExplosion(ServerCommandSource source, boolean enabled) {
++    @Unique private static boolean kqc$isAdmin(CommandSourceStack source) {
++        return source.getEntity() instanceof ServerPlayer player
++            ? AnnouncementSettings.isOp(player) : Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(source);
++    }
++
++    @Unique private static int kqc$creeperExplosion(CommandSourceStack source, boolean enabled) {
+         AnnouncementSettings.get(source.getServer()).setCreeperExplosion(enabled);
+-        if (source.getEntity() instanceof ServerPlayerEntity player) SettingsMenu.show(player, 2);
+-        else source.sendFeedback(() -> Text.literal("Creeper Explosion " + (enabled ? "enabled" : "disabled")), false);
+-        return 1;
+-    }
+-
+-    @Unique private static int kqc$griefing(ServerCommandSource source, boolean enabled) {
++        if (source.getEntity() instanceof ServerPlayer player) SettingsMenu.show(player, 2);
++        else source.sendSuccess(() -> Component.literal("Creeper Explosion " + (enabled ? "enabled" : "disabled")), false);
++        return 1;
++    }
++
++    @Unique private static int kqc$griefing(CommandSourceStack source, boolean enabled) {
+         AnnouncementSettings.get(source.getServer()).setGriefing(enabled);
+-        if (source.getEntity() instanceof ServerPlayerEntity player) SettingsMenu.show(player, 2);
+-        else source.sendFeedback(() -> Text.literal("Killer Queen Griefing " + (enabled ? "enabled" : "disabled")), false);
+-        return 1;
+-    }
+-
+-    @Unique private static int kqc$accessibility(net.minecraft.server.network.ServerPlayerEntity player, boolean enabled) {
+-        if (enabled) player.addCommandTag(HearingAccess.TAG);
+-        else player.removeCommandTag(HearingAccess.TAG);
++        if (source.getEntity() instanceof ServerPlayer player) SettingsMenu.show(player, 2);
++        else source.sendSuccess(() -> Component.literal("Killer Queen Griefing " + (enabled ? "enabled" : "disabled")), false);
++        return 1;
++    }
++
++    @Unique private static int kqc$accessibility(net.minecraft.server.level.ServerPlayer player, boolean enabled) {
++        if (enabled) player.addTag(HearingAccess.TAG);
++        else player.removeTag(HearingAccess.TAG);
+         SettingsMenu.show(player, 1);
+         return 1;
+     }
+ 
+-    @Unique private static int kqc$dismiss(ServerPlayerEntity player, boolean dismissed) {
+-        if (dismissed) player.addCommandTag(HearingAccess.DISMISSED);
+-        else player.removeCommandTag(HearingAccess.DISMISSED);
++    @Unique private static int kqc$dismiss(ServerPlayer player, boolean dismissed) {
++        if (dismissed) player.addTag(HearingAccess.DISMISSED);
++        else player.removeTag(HearingAccess.DISMISSED);
+         SettingsMenu.show(player, 1);
+         return 1;
+     }
+ 
+-    @Unique private static LiteralArgumentBuilder<ServerCommandSource> kqc$presets() {
+-        var branch = CommandManager.literal("show").requires(AccessCommandsMixin::kqc$isAdmin);
++    @Unique private static LiteralArgumentBuilder<CommandSourceStack> kqc$presets() {
++        var branch = Commands.literal("show").requires(AccessCommandsMixin::kqc$isAdmin);
+         for (var preset : AnnouncementSettings.Preset.values()) {
+-            branch.then(CommandManager.literal(preset.id()).executes(ctx -> {
++            branch.then(Commands.literal(preset.id()).executes(ctx -> {
+                 var source = ctx.getSource();
+                 AnnouncementSettings.get(source.getServer()).apply(preset);
+-                if (source.getEntity() instanceof ServerPlayerEntity player) {
++                if (source.getEntity() instanceof ServerPlayer player) {
+                     SettingsMenu.show(player, 1);
+-                } else source.sendFeedback(() -> Text.literal(preset.id()), false);
++                } else source.sendSuccess(() -> Component.literal(preset.id()), false);
+                 return 1;
+             }));
+         }
+         return branch;
+     }
+ 
+-    @Unique private static LiteralArgumentBuilder<ServerCommandSource> kqc$policy(String audience, boolean op) {
+-        var branch = CommandManager.literal(audience).requires(AccessCommandsMixin::kqc$isAdmin);
++    @Unique private static LiteralArgumentBuilder<CommandSourceStack> kqc$policy(String audience, boolean op) {
++        var branch = Commands.literal(audience).requires(AccessCommandsMixin::kqc$isAdmin);
+         for (var mode : AnnouncementSettings.Mode.values()) {
+-            branch.then(CommandManager.literal(mode.id()).executes(ctx -> {
++            branch.then(Commands.literal(mode.id()).executes(ctx -> {
+                 var source = ctx.getSource();
+                 AnnouncementSettings.get(source.getServer()).setMode(op, mode);
+-                if (source.getEntity() instanceof ServerPlayerEntity player) HearingAccess.of(player).policies(player);
+-                else source.sendFeedback(() -> Text.literal(audience + " · " + mode.id()), false);
++                if (source.getEntity() instanceof ServerPlayer player) HearingAccess.of(player).policies(player);
++                else source.sendSuccess(() -> Component.literal(audience + " · " + mode.id()), false);
+                 return 1;
+             }));
+         }
+--- a/src/main/java/uk/aste/kqc/mixin/AdvancementLanguageMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/AdvancementLanguageMixin.java
+@@ -1,22 +1,22 @@
+ package uk.aste.kqc.mixin;
+ 
+-import net.minecraft.network.packet.Packet;
+-import net.minecraft.network.packet.s2c.play.AdvancementUpdateS2CPacket;
+-import net.minecraft.server.network.ServerCommonNetworkHandler;
+-import net.minecraft.server.network.ServerPlayNetworkHandler;
++import net.minecraft.network.protocol.Packet;
++import net.minecraft.network.protocol.game.ClientboundUpdateAdvancementsPacket;
++import net.minecraft.server.network.ServerCommonPacketListenerImpl;
++import net.minecraft.server.network.ServerGamePacketListenerImpl;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.*;
+ import uk.aste.kqc.HearingAccess;
+ 
+-@Mixin(ServerCommonNetworkHandler.class)
++@Mixin(ServerCommonPacketListenerImpl.class)
+ abstract class AdvancementLanguageMixin {
+-    @ModifyVariable(method = "sendPacket", at = @At("HEAD"), argsOnly = true)
++    @ModifyVariable(method = "send(Lnet/minecraft/network/protocol/Packet;)V", at = @At("HEAD"), argsOnly = true)
+     private Packet<?> kqc$translate(Packet<?> packet) {
+-        if (!(packet instanceof AdvancementUpdateS2CPacket update) || update.getAdvancementsToEarn().isEmpty()
+-            || !((Object)this instanceof ServerPlayNetworkHandler play)) return packet;
++        if (!(packet instanceof ClientboundUpdateAdvancementsPacket update) || update.getAdded().isEmpty()
++            || !((Object)this instanceof ServerGamePacketListenerImpl play)) return packet;
+         var lang = HearingAccess.of(play.player);
+-        return new AdvancementUpdateS2CPacket(update.shouldClearCurrent(),
+-            update.getAdvancementsToEarn().stream().map(lang::localize).toList(),
+-            update.getAdvancementIdsToRemove(), update.getAdvancementsToProgress(), update.shouldShowToast());
++        return new ClientboundUpdateAdvancementsPacket(update.shouldReset(),
++            update.getAdded().stream().map(lang::localize).toList(),
++            update.getRemoved(), update.getProgress(), update.shouldShowAdvancements());
+     }
+ }
+--- a/src/main/java/uk/aste/kqc/mixin/AdvancementLayoutMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/AdvancementLayoutMixin.java
+@@ -1,11 +1,11 @@
+ package uk.aste.kqc.mixin;
+ 
+ import net.fabricmc.loader.api.FabricLoader;
+-import net.minecraft.advancement.Advancement;
+-import net.minecraft.resource.ResourceManager;
+-import net.minecraft.server.ServerAdvancementLoader;
+-import net.minecraft.util.Identifier;
+-import net.minecraft.util.profiler.Profiler;
++import net.minecraft.advancements.Advancement;
++import net.minecraft.resources.Identifier;
++import net.minecraft.server.ServerAdvancementManager;
++import net.minecraft.server.packs.resources.ResourceManager;
++import net.minecraft.util.profiling.ProfilerFiller;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
+@@ -13,21 +13,21 @@
+ 
+ import java.util.Map;
+ 
+-@Mixin(ServerAdvancementLoader.class)
++@Mixin(ServerAdvancementManager.class)
+ abstract class AdvancementLayoutMixin {
+-    @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/resource/ResourceManager;Lnet/minecraft/util/profiler/Profiler;)V", at = @At("TAIL"))
++    @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At("TAIL"))
+     private void kqc$appendProject(Map<Identifier, Advancement> entries, ResourceManager resources,
+-                                   Profiler profiler, CallbackInfo ci) {
++                                   ProfilerFiller profiler, CallbackInfo ci) {
+         if (!FabricLoader.getInstance().isModLoaded("mooshroom_energy")) return;
+-        var hub = (ServerAdvancementLoader)(Object)this;
+-        var project = hub.get(Identifier.of("aste", "loaded/killer_queen_creeper"));
++        var hub = (ServerAdvancementManager)(Object)this;
++        var project = hub.get(Identifier.fromNamespaceAndPath("aste", "loaded/killer_queen_creeper"));
+         if (project == null) return;
+         // Mooshroom Energy 2.0 places each detected sibling in consecutive rows.
+         int row = 0;
+         for (String sibling : new String[]{"apple_enchant", "food_balance", "mooshroom_energy", "millers_planet"}) {
+-            if (hub.get(Identifier.of("aste", "loaded/" + sibling)) != null) row++;
++            if (hub.get(Identifier.fromNamespaceAndPath("aste", "loaded/" + sibling)) != null) row++;
+         }
+         int projectRow = row;
+-        project.value().display().ifPresent(display -> display.setPos(1, projectRow));
++        project.value().display().ifPresent(display -> display.setLocation(1, projectRow));
+     }
+ }
+--- a/src/main/java/uk/aste/kqc/mixin/CreeperMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/CreeperMixin.java
+@@ -1,18 +1,20 @@
+ package uk.aste.kqc.mixin;
+ 
+-import net.minecraft.entity.LivingEntity;
+-import net.minecraft.entity.mob.CreeperEntity;
+-import net.minecraft.particle.ParticleTypes;
+-import net.minecraft.server.network.ServerPlayerEntity;
+-import net.minecraft.server.world.ServerWorld;
+-import net.minecraft.sound.*;
+-import net.minecraft.util.hit.HitResult;
+-import net.minecraft.util.math.Vec3d;
+-import net.minecraft.world.RaycastContext;
+-import net.minecraft.world.event.GameEvent;
+-import net.minecraft.world.explosion.Explosion;
+-import net.minecraft.world.explosion.ExplosionBehavior;
+-import net.minecraft.world.explosion.ExplosionImpl;
++import net.minecraft.core.particles.ParticleTypes;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++
++import net.minecraft.sounds.SoundEvents;
++import net.minecraft.sounds.SoundSource;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.entity.monster.Creeper;
++import net.minecraft.world.level.ClipContext;
++import net.minecraft.world.level.Explosion;
++import net.minecraft.world.level.ExplosionDamageCalculator;
++import net.minecraft.world.level.ServerExplosion;
++import net.minecraft.world.level.gameevent.GameEvent;
++import net.minecraft.world.phys.HitResult;
++import net.minecraft.world.phys.Vec3;
+ import org.spongepowered.asm.mixin.Shadow;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.*;
+@@ -21,71 +23,71 @@
+ import uk.aste.kqc.ChargedMark;
+ import uk.aste.kqc.AnnouncementSettings;
+ 
+-@Mixin(CreeperEntity.class)
++@Mixin(Creeper.class)
+ abstract class CreeperMixin {
+     @Shadow private int explosionRadius;
+ 
+-    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "explode", at = @At(value = "FIELD",
+-            target = "Lnet/minecraft/world/World$ExplosionSourceType;MOB:Lnet/minecraft/world/World$ExplosionSourceType;"))
+-    private net.minecraft.world.World.ExplosionSourceType kqc$terrain(net.minecraft.world.World.ExplosionSourceType interaction) {
+-        var level = ((CreeperEntity)(Object)this).getEntityWorld();
+-        if (level instanceof ServerWorld world && !AnnouncementSettings.get(world.getServer()).griefing())
+-            return net.minecraft.world.World.ExplosionSourceType.NONE;
++    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "explodeCreeper", at = @At(value = "FIELD",
++            target = "Lnet/minecraft/world/level/Level$ExplosionInteraction;MOB:Lnet/minecraft/world/level/Level$ExplosionInteraction;"))
++    private net.minecraft.world.level.Level.ExplosionInteraction kqc$terrain(net.minecraft.world.level.Level.ExplosionInteraction interaction) {
++        var level = ((Creeper)(Object)this).level();
++        if (level instanceof ServerLevel world && !AnnouncementSettings.get(world.getServer()).griefing())
++            return net.minecraft.world.level.Level.ExplosionInteraction.NONE;
+         return interaction;
+     }
+ 
+-    @Inject(method = "explode", at = @At("HEAD"), cancellable = true)
++    @Inject(method = "explodeCreeper", at = @At("HEAD"), cancellable = true)
+     private void kqc$pulse(CallbackInfo callback) {
+-        CreeperEntity creeper = (CreeperEntity)(Object)this;
+-        if (!(creeper.getEntityWorld() instanceof ServerWorld world)) return;
++        Creeper creeper = (Creeper)(Object)this;
++        if (!(creeper.level() instanceof ServerLevel world)) return;
+         var settings = AnnouncementSettings.get(world.getServer());
+         if (settings.creeperMode() == AnnouncementSettings.CreeperMode.VANILLA) return;
+         callback.cancel();
+-        double radius = creeper.isCharged() ? 8 : 5;
+-        Vec3d origin = new Vec3d(creeper.getX(), creeper.getBodyY(0.5), creeper.getZ());
++        double radius = creeper.isPowered() ? 8 : 5;
++        Vec3 origin = new Vec3(creeper.getX(), creeper.getY(0.5), creeper.getZ());
+         if (!settings.creeperExplosion()) {
+-            world.playSound(null, creeper.getBlockPos(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(),
+-                SoundCategory.HOSTILE, 1.0F, 1.35F);
+-            world.spawnParticles(ParticleTypes.POOF, origin.x, origin.y, origin.z, 32, 0.65, 0.45, 0.65, 0.12);
+-            creeper.emitGameEvent(GameEvent.EXPLODE);
++            world.playSound(null, creeper.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(),
++                SoundSource.HOSTILE, 1.0F, 1.35F);
++            world.sendParticles(ParticleTypes.POOF, origin.x, origin.y, origin.z, 32, 0.65, 0.45, 0.65, 0.12);
++            creeper.gameEvent(GameEvent.EXPLODE);
+         }
+-        float power = Math.max(0, explosionRadius) * (creeper.isCharged() ? 2F : 1F);
+-        ExplosionBehavior behavior = new ExplosionBehavior();
++        float power = Math.max(0, explosionRadius) * (creeper.isPowered() ? 2F : 1F);
++        ExplosionDamageCalculator behavior = new ExplosionDamageCalculator();
+         // Geometry and damage source only. This explosion is never executed.
+-        ExplosionImpl original = new ExplosionImpl(world, creeper, null, behavior, creeper.getEntityPos(),
+-            power, false, Explosion.DestructionType.KEEP);
++        ServerExplosion original = new ServerExplosion(world, creeper, null, behavior, creeper.position(),
++            power, false, Explosion.BlockInteraction.KEEP);
+         var lightning = settings.lightning(AnnouncementSettings.Stage.CREEPER);
+-        if (creeper.isCharged() && lightning.source()) ChargedMark.strike(world, creeper);
+-        var targets = world.getEntitiesByClass(LivingEntity.class,
+-                creeper.getBoundingBox().expand(radius), e -> e != creeper && e.isAlive() && !e.isSpectator());
+-        targets.sort(java.util.Comparator.<LivingEntity>comparingDouble(creeper::distanceTo).thenComparing(LivingEntity::getUuid));
++        if (creeper.isPowered() && lightning.source()) ChargedMark.strike(world, creeper);
++        var targets = world.getEntitiesOfClass(LivingEntity.class,
++                creeper.getBoundingBox().inflate(radius), e -> e != creeper && e.isAlive() && !e.isSpectator());
++        targets.sort(java.util.Comparator.<LivingEntity>comparingDouble(creeper::distanceTo).thenComparing(LivingEntity::getUUID));
+         int marked = 0;
+         for (LivingEntity target : targets) {
+-            if (target instanceof ServerPlayerEntity player && player.isCreative()) continue;
++            if (target instanceof ServerPlayer player && player.isCreative()) continue;
+             double distance = creeper.distanceTo(target);
+             if (distance >= radius) continue;
+-            if (world.raycast(new RaycastContext(origin, target.getEyePos(), RaycastContext.ShapeType.COLLIDER,
+-                    RaycastContext.FluidHandling.NONE, creeper)).getType() != HitResult.Type.MISS) continue;
+-            target.takeKnockback(0.25 + 0.65 * (1 - distance / radius),
++            if (world.clip(new ClipContext(origin, target.getEyePosition(), ClipContext.Block.COLLIDER,
++                    ClipContext.Fluid.NONE, creeper)).getType() != HitResult.Type.MISS) continue;
++            target.knockback(0.25 + 0.65 * (1 - distance / radius),
+                 creeper.getX() - target.getX(), creeper.getZ() - target.getZ());
+-            target.velocityDirty = true;
++            target.needsSync = true;
+             float damage = 0;
+             if (power > 0 && distance <= 2 * power) {
+-                float exposure = ExplosionImpl.calculateReceivedDamage(creeper.getEntityPos(), target);
+-                damage = uk.aste.kqc.BlastShield.remainingDamage(target, original, behavior.calculateDamage(original, target, exposure));
++                float exposure = ServerExplosion.getSeenPercent(creeper.position(), target);
++                damage = uk.aste.kqc.BlastShield.remainingDamage(target, original, behavior.getEntityDamageAmount(original, target, exposure));
+             }
+             var mark = (KillerQueen) target;
+             if (mark.kqc$remainingTicks() > 0) {
+-                mark.kqc$mark(creeper.isCharged(), damage);
++                mark.kqc$mark(creeper.isPowered(), damage);
+             } else if (settings.initialLimit() == 0 || marked < settings.initialLimit()) {
+-                mark.kqc$mark(creeper.isCharged(), damage);
++                mark.kqc$mark(creeper.isPowered(), damage);
+                 if (mark.kqc$remainingTicks() > 0) marked++;
+             }
+-            if (creeper.isCharged() && lightning.victim()) ChargedMark.strike(world, target);
++            if (creeper.isPowered() && lightning.victim()) ChargedMark.strike(world, target);
+         }
+         if (settings.creeperExplosion() && power > 0) {
+-            world.createExplosion(creeper, null, uk.aste.kqc.InitialExplosionBehavior.INSTANCE, creeper.getEntityPos(), power, false,
+-                settings.griefing() ? net.minecraft.world.World.ExplosionSourceType.MOB : net.minecraft.world.World.ExplosionSourceType.NONE);
++            world.explode(creeper, null, uk.aste.kqc.InitialExplosionBehavior.INSTANCE, creeper.position(), power, false,
++                settings.griefing() ? net.minecraft.world.level.Level.ExplosionInteraction.MOB : net.minecraft.world.level.Level.ExplosionInteraction.NONE);
+         }
+         creeper.discard();
+     }
+--- a/src/main/java/uk/aste/kqc/mixin/LivingEntityMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/LivingEntityMixin.java
+@@ -2,25 +2,27 @@
+ 
+ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+-import net.minecraft.item.ItemStack;
+-import net.minecraft.item.Items;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.Items;
++import net.minecraft.world.level.Level;
++import net.minecraft.core.particles.DustParticleOptions;
+ import net.minecraft.nbt.*;
+-import net.minecraft.entity.LivingEntity;
+-import net.minecraft.entity.passive.CatEntity;
+-import net.minecraft.entity.passive.OcelotEntity;
+-import net.minecraft.server.world.ServerWorld;
++import net.minecraft.network.chat.Component;
++import net.minecraft.server.level.ServerBossEvent;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
+ import uk.aste.kqc.ChargedMark;
+ import uk.aste.kqc.AnnouncementSettings;
+ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+-import net.minecraft.entity.boss.BossBar;
+-import net.minecraft.entity.boss.ServerBossBar;
+-import net.minecraft.text.Text;
+-import net.minecraft.particle.DustParticleEffect;
+ import uk.aste.kqc.HearingAccess;
+-import net.minecraft.server.network.ServerPlayerEntity;
+-import net.minecraft.sound.*;
+-import net.minecraft.world.World;
+-import net.minecraft.util.math.Vec3d;
++
++import net.minecraft.sounds.SoundEvents;
++import net.minecraft.sounds.SoundSource;
++import net.minecraft.world.BossEvent;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.entity.animal.feline.Cat;
++import net.minecraft.world.entity.animal.feline.Ocelot;
++import net.minecraft.world.phys.Vec3;
+ import org.spongepowered.asm.mixin.*;
+ import org.spongepowered.asm.mixin.injection.*;
+ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+@@ -31,7 +33,7 @@
+ abstract class LivingEntityMixin implements KillerQueen {
+     @Unique private long kqc$receivedTick = Long.MIN_VALUE;
+     @Unique private long kqc$chainBlockedUntil;
+-    @Unique private long kqc$now() { return kqc$entity().getEntityWorld().getTime(); }
++    @Unique private long kqc$now() { return kqc$entity().level().getGameTime(); }
+     @Unique private int kqc$ticks;
+     @Unique private int kqc$duration = 200;
+     @Unique private boolean kqc$charged;
+@@ -41,7 +43,7 @@
+     @Unique private LivingEntity kqc$entity() { return (LivingEntity)(Object)this; }
+ 
+     @Unique private boolean kqc$isImmune() {
+-        return kqc$entity() instanceof CatEntity || kqc$entity() instanceof OcelotEntity;
++        return kqc$entity() instanceof Cat || kqc$entity() instanceof Ocelot;
+     }
+ 
+     @Override public void kqc$mark(boolean charged, float originalDamage) {
+@@ -63,67 +65,67 @@
+ 
+     @Unique private boolean kqc$applyMark(boolean charged, boolean electrified, float originalDamage) {
+         if (kqc$ticks > 0 || kqc$isImmune()) return false;
+-        kqc$duration = AnnouncementSettings.get(((ServerWorld)kqc$entity().getEntityWorld()).getServer()).markSeconds() * 20;
++        kqc$duration = AnnouncementSettings.get(((ServerLevel)kqc$entity().level()).getServer()).markSeconds() * 20;
+         kqc$receivedTick = Long.MIN_VALUE;
+         kqc$ticks = kqc$duration;
+         kqc$charged = charged;
+         kqc$electrified = electrified;
+         kqc$originalDamage = originalDamage;
+         kqc$updateBar();
+-        kqc$beep((ServerWorld) kqc$entity().getEntityWorld());
++        kqc$beep((ServerLevel) kqc$entity().level());
+         return true;
+     }
+ 
+-    @Unique private ServerBossBar kqc$bar;
+-    @Unique private static final DustParticleEffect KQC_GREEN = new DustParticleEffect(0x75D946, 0.78F);
+-    @Unique private static final DustParticleEffect KQC_LIME = new DustParticleEffect(0xB6F46C, 0.63F);
++    @Unique private ServerBossEvent kqc$bar;
++    @Unique private static final DustParticleOptions KQC_GREEN = new DustParticleOptions(0x75D946, 0.78F);
++    @Unique private static final DustParticleOptions KQC_LIME = new DustParticleOptions(0xB6F46C, 0.63F);
+ 
+     @Unique private void kqc$updateBar() {
+-        if (!(kqc$entity() instanceof ServerPlayerEntity player)) return;
+-        if (!player.getCommandTags().contains(HearingAccess.TAG)) {
++        if (!(kqc$entity() instanceof ServerPlayer player)) return;
++        if (!player.entityTags().contains(HearingAccess.TAG)) {
+             kqc$hideBar();
+             return;
+         }
+         if (kqc$bar == null) {
+-            kqc$bar = new ServerBossBar(Text.empty(), BossBar.Color.GREEN, BossBar.Style.NOTCHED_10);
+-            kqc$bar.setPercent(kqc$markProgress());
++            kqc$bar = new ServerBossEvent(java.util.UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.NOTCHED_10);
++            kqc$bar.setProgress(kqc$markProgress());
+             kqc$bar.addPlayer(player);
+         } else {
+-            kqc$bar.setPercent(kqc$markProgress());
++            kqc$bar.setProgress(kqc$markProgress());
+         }
+     }
+ 
+     @Unique private void kqc$hideBar() {
+         if (kqc$bar != null) {
+-            kqc$bar.clearPlayers();
++            kqc$bar.removeAllPlayers();
+             kqc$bar = null;
+         }
+     }
+ 
+-    @Unique private void kqc$flakes(ServerWorld world, int count) {
++    @Unique private void kqc$flakes(ServerLevel world, int count) {
+         LivingEntity e = kqc$entity();
+         // Force only this gameplay cue and keep its audience within the vanilla particle radius.
+-        var viewers = world.getPlayers(viewer -> viewer.squaredDistanceTo(e) <= 32 * 32);
++        var viewers = world.getPlayers(viewer -> viewer.distanceToSqr(e) <= 32 * 32);
+         if (viewers.isEmpty()) return;
+         for (int i = 0; i < count; i++) {
+-            double angle = world.random.nextDouble() * Math.PI * 2;
+-            double radius = e.getWidth() * 0.55;
++            double angle = world.getRandom().nextDouble() * Math.PI * 2;
++            double radius = e.getBbWidth() * 0.55;
+             double dx = Math.cos(angle);
+             double dz = Math.sin(angle);
+-            double y = e.getBodyY(0.3 + world.random.nextDouble() * 0.4);
++            double y = e.getY(0.3 + world.getRandom().nextDouble() * 0.4);
+             for (var viewer : viewers) {
+-                world.spawnParticles(viewer, i % 2 == 0 ? KQC_GREEN : KQC_LIME, true, false,
++                world.sendParticles(viewer, i % 2 == 0 ? KQC_GREEN : KQC_LIME, true, false,
+                     e.getX() + radius * dx, y, e.getZ() + radius * dz, 0, 0.12 * dx, -1, 0.12 * dz, 0.16);
+             }
+         }
+-        if (e instanceof ServerPlayerEntity player) {
++        if (e instanceof ServerPlayer player) {
+             // Body-level flakes are usually below the first-person camera.
+-            Vec3d front = player.getRotationVec(1.0F);
+-            Vec3d side = Vec3d.fromPolar(0, player.getYaw() + 90);
+-            Vec3d down = front.crossProduct(side);
+-            double offset = world.random.nextBoolean() ? 0.34 : -0.34;
+-            Vec3d cue = player.getEyePos().add(front.multiply(0.95)).add(side.multiply(offset)).add(down.multiply(0.18));
+-            world.spawnParticles(player, KQC_GREEN, true, false, cue.x, cue.y, cue.z, 0, 0, -1, 0, 0.12);
++            Vec3 front = player.getViewVector(1.0F);
++            Vec3 side = Vec3.directionFromRotation(0, player.getYRot() + 90);
++            Vec3 down = front.cross(side);
++            double offset = world.getRandom().nextBoolean() ? 0.34 : -0.34;
++            Vec3 cue = player.getEyePosition().add(front.scale(0.95)).add(side.scale(offset)).add(down.scale(0.18));
++            world.sendParticles(player, KQC_GREEN, true, false, cue.x, cue.y, cue.z, 0, 0, -1, 0, 0.12);
+         }
+     }
+ 
+@@ -133,12 +135,12 @@
+         return kqc$ticks / (float) kqc$duration;
+     }
+ 
+-    @WrapOperation(method = "consumeItem", at = @At(value = "INVOKE",
+-            target = "Lnet/minecraft/item/ItemStack;finishUsing(Lnet/minecraft/world/World;Lnet/minecraft/entity/LivingEntity;)Lnet/minecraft/item/ItemStack;"))
+-    private ItemStack kqc$finishDrink(ItemStack stack, World world, LivingEntity user, Operation<ItemStack> original) {
+-        boolean markedMilk = kqc$ticks > 0 && stack.isOf(Items.MILK_BUCKET);
++    @WrapOperation(method = "completeUsingItem", at = @At(value = "INVOKE",
++            target = "Lnet/minecraft/world/item/ItemStack;finishUsingItem(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/item/ItemStack;"))
++    private ItemStack kqc$finishDrink(ItemStack stack, Level world, LivingEntity user, Operation<ItemStack> original) {
++        boolean markedMilk = kqc$ticks > 0 && stack.is(Items.MILK_BUCKET);
+         ItemStack result = original.call(stack, world, user);
+-        if (markedMilk && kqc$ticks == 0 && user instanceof ServerPlayerEntity player) {
++        if (markedMilk && kqc$ticks == 0 && user instanceof ServerPlayer player) {
+             HearingAccess.award(player, HearingAccess.MILK);
+         }
+         return result;
+@@ -156,9 +158,9 @@
+     private void kqc$tick(CallbackInfo ci) {
+         if (kqc$ticks == 0) return;
+         LivingEntity carrier = kqc$entity();
+-        if (!(carrier.getEntityWorld() instanceof ServerWorld world)) return;
++        if (!(carrier.level() instanceof ServerLevel world)) return;
+         if (kqc$isImmune() || !carrier.isAlive() || carrier.isSpectator()
+-                || carrier instanceof ServerPlayerEntity player && player.isCreative()) {
++                || carrier instanceof ServerPlayer player && player.isCreative()) {
+             kqc$disarm();
+             return;
+         }
+@@ -175,13 +177,13 @@
+         if (kqc$ticks % interval == 0) kqc$beep(world);
+     }
+ 
+-    @Unique private void kqc$beep(ServerWorld world) {
++    @Unique private void kqc$beep(ServerLevel world) {
+         kqc$flakes(world, 6);
+-        world.playSound(null, kqc$entity().getBlockPos(), SoundEvents.BLOCK_NOTE_BLOCK_HAT.value(),
+-            SoundCategory.HOSTILE, 0.8F, 1F + (1F - kqc$markProgress()) * (5F / 6F));
+-    }
+-
+-    @Inject(method = "clearStatusEffects", at = @At("RETURN"), cancellable = true)
++        world.playSound(null, kqc$entity().blockPosition(), SoundEvents.NOTE_BLOCK_HAT.value(),
++            SoundSource.HOSTILE, 0.8F, 1F + (1F - kqc$markProgress()) * (5F / 6F));
++    }
++
++    @Inject(method = "removeAllEffects", at = @At("RETURN"), cancellable = true)
+     private void kqc$clear(CallbackInfoReturnable<Boolean> result) {
+         if (kqc$disarm()) result.setReturnValue(true);
+     }
+@@ -202,8 +204,8 @@
+         kqc$originalDamage = damage;
+     }
+ 
+-    @Inject(method = "writeCustomData", at = @At("TAIL"))
+-    private void kqc$save(net.minecraft.storage.WriteView nbt, CallbackInfo ci) {
++    @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
++    private void kqc$save(net.minecraft.world.level.storage.ValueOutput nbt, CallbackInfo ci) {
+         if (kqc$chainBlockedUntil > kqc$now()) nbt.putLong("KqcChainBlockedUntil", kqc$chainBlockedUntil);
+         if (kqc$ticks > 0) {
+             nbt.putInt("KqcDuration", kqc$duration);
+@@ -214,21 +216,21 @@
+         }
+     }
+ 
+-    @Inject(method = "readCustomData", at = @At("HEAD"))
+-    private void kqc$load(net.minecraft.storage.ReadView nbt, CallbackInfo ci) {
+-        kqc$chainBlockedUntil = nbt.getLong("KqcChainBlockedUntil", 0L);
+-        kqc$duration = nbt.getInt("KqcDuration", 0);
++    @Inject(method = "readAdditionalSaveData", at = @At("HEAD"))
++    private void kqc$load(net.minecraft.world.level.storage.ValueInput nbt, CallbackInfo ci) {
++        kqc$chainBlockedUntil = nbt.getLongOr("KqcChainBlockedUntil", 0L);
++        kqc$duration = nbt.getIntOr("KqcDuration", 0);
+         if (kqc$duration <= 0) kqc$duration = 200;
+-        kqc$ticks = Math.clamp(nbt.getInt("KqcFuse", 0), 0, kqc$duration);
+-        kqc$charged = nbt.getBoolean("KqcCharged", false);
+-        kqc$electrified = kqc$charged || nbt.getBoolean("KqcElectrified", false);
+-        kqc$originalDamage = nbt.getFloat("KqcOriginalDamage", -1);
++        kqc$ticks = Math.clamp(nbt.getIntOr("KqcFuse", 0), 0, kqc$duration);
++        kqc$charged = nbt.getBooleanOr("KqcCharged", false);
++        kqc$electrified = kqc$charged || nbt.getBooleanOr("KqcElectrified", false);
++        kqc$originalDamage = nbt.getFloatOr("KqcOriginalDamage", -1);
+         // Import an active mark saved by version 1.0 before vanilla reads effects.
+-        for (var effect : nbt.getListReadView("active_effects")) {
+-            if ("kqc:killer_queen".equals(effect.getString("id", ""))) {
+-                kqc$ticks = Math.clamp(effect.getInt("duration", 0), 1, 200);
++        for (var effect : nbt.childrenListOrEmpty("active_effects")) {
++            if ("kqc:killer_queen".equals(effect.getStringOr("id", ""))) {
++                kqc$ticks = Math.clamp(effect.getIntOr("duration", 0), 1, 200);
+                 kqc$duration = 200;
+-                kqc$charged = effect.getByte("amplifier", (byte)0) > 0;
++                kqc$charged = effect.getByteOr("amplifier", (byte)0) > 0;
+                 kqc$electrified = kqc$charged;
+                 break;
+             }
+--- a/src/main/java/uk/aste/kqc/mixin/MobConversionMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/MobConversionMixin.java
+@@ -1,16 +1,16 @@
+ package uk.aste.kqc.mixin;
+ 
+-import net.minecraft.entity.mob.MobEntity;
++import net.minecraft.world.entity.Mob;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
+ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+ import uk.aste.kqc.KillerQueen;
+ 
+-@Mixin(MobEntity.class)
++@Mixin(Mob.class)
+ abstract class MobConversionMixin {
+-    @Inject(method = "convertTo(Lnet/minecraft/entity/EntityType;Lnet/minecraft/entity/conversion/EntityConversionContext;Lnet/minecraft/entity/SpawnReason;Lnet/minecraft/entity/conversion/EntityConversionContext$Finalizer;)Lnet/minecraft/entity/mob/MobEntity;", at = @At("RETURN"))
+-    private void kqc$transferMark(CallbackInfoReturnable<MobEntity> result) {
++    @Inject(method = "convertTo(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/ConversionParams;Lnet/minecraft/world/entity/EntitySpawnReason;Lnet/minecraft/world/entity/ConversionParams$AfterConversion;)Lnet/minecraft/world/entity/Mob;", at = @At("RETURN"))
++    private void kqc$transferMark(CallbackInfoReturnable<Mob> result) {
+         if (result.getReturnValue() != null) ((KillerQueen)this).kqc$transferTo(result.getReturnValue());
+     }
+ }
+--- a/src/main/java/uk/aste/kqc/mixin/PlayerAccessMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/PlayerAccessMixin.java
+@@ -1,33 +1,33 @@
+ package uk.aste.kqc.mixin;
+ 
+-import net.minecraft.text.Text;
+-import net.minecraft.entity.LivingEntity;
+-import net.minecraft.entity.boss.BossBar;
+-import net.minecraft.entity.boss.ServerBossBar;
+-import net.minecraft.server.network.ServerPlayerEntity;
+ import org.spongepowered.asm.mixin.Unique;
++import net.minecraft.network.chat.Component;
++import net.minecraft.server.level.ServerBossEvent;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.BossEvent;
++import net.minecraft.world.entity.LivingEntity;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.*;
+ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+ import uk.aste.kqc.HearingAccess;
+ import uk.aste.kqc.KillerQueen;
+ 
+-@Mixin(ServerPlayerEntity.class)
++@Mixin(ServerPlayer.class)
+ abstract class PlayerAccessMixin {
+     @Unique private static final int KQC_NEARBY_RADIUS = 16;
+-    @Unique private ServerBossBar kqc$nearbyBar;
++    @Unique private ServerBossEvent kqc$nearbyBar;
+ 
+     @Inject(method = "tick", at = @At("TAIL"))
+     private void kqc$nearbyMarks(CallbackInfo ci) {
+-        var viewer = (ServerPlayerEntity)(Object)this;
+-        if (!viewer.isAlive() || !viewer.getCommandTags().contains(HearingAccess.TAG)) {
++        var viewer = (ServerPlayer)(Object)this;
++        if (!viewer.isAlive() || !viewer.entityTags().contains(HearingAccess.TAG)) {
+             kqc$clearNearbyBar();
+             return;
+         }
+-        if (viewer.age % 4 != 0) return;
+-        var nearby = viewer.getEntityWorld().getEntitiesByClass(LivingEntity.class,
+-            viewer.getBoundingBox().expand(KQC_NEARBY_RADIUS), target -> target != viewer && target.isAlive()
+-                && target.squaredDistanceTo(viewer) <= KQC_NEARBY_RADIUS * KQC_NEARBY_RADIUS
++        if (viewer.tickCount % 4 != 0) return;
++        var nearby = viewer.level().getEntitiesOfClass(LivingEntity.class,
++            viewer.getBoundingBox().inflate(KQC_NEARBY_RADIUS), target -> target != viewer && target.isAlive()
++                && target.distanceToSqr(viewer) <= KQC_NEARBY_RADIUS * KQC_NEARBY_RADIUS
+                 && ((KillerQueen)target).kqc$markProgress() > 0);
+         if (nearby.isEmpty()) {
+             kqc$clearNearbyBar();
+@@ -39,26 +39,26 @@
+             if (mark.kqc$remainingTicks() < earliest.kqc$remainingTicks()) earliest = mark;
+         }
+         if (kqc$nearbyBar == null) {
+-            kqc$nearbyBar = new ServerBossBar(Text.empty(), BossBar.Color.YELLOW, BossBar.Style.NOTCHED_10);
++            kqc$nearbyBar = new ServerBossEvent(java.util.UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10);
+         }
+-        kqc$nearbyBar.setPercent(earliest.kqc$markProgress());
++        kqc$nearbyBar.setProgress(earliest.kqc$markProgress());
+         kqc$nearbyBar.addPlayer(viewer);
+     }
+ 
+     @Unique private void kqc$clearNearbyBar() {
+         if (kqc$nearbyBar == null) return;
+-        kqc$nearbyBar.clearPlayers();
++        kqc$nearbyBar.removeAllPlayers();
+         kqc$nearbyBar = null;
+     }
+ 
+-    @Inject(method = "copyFrom", at = @At("TAIL"))
+-    private void kqc$copyPreference(ServerPlayerEntity old, boolean alive, CallbackInfo ci) {
+-        if (old.getCommandTags().contains(HearingAccess.TAG))
+-            ((ServerPlayerEntity)(Object)this).addCommandTag(HearingAccess.TAG);
+-        if (old.getCommandTags().contains(HearingAccess.DISMISSED))
+-            ((ServerPlayerEntity)(Object)this).addCommandTag(HearingAccess.DISMISSED);
++    @Inject(method = "restoreFrom", at = @At("TAIL"))
++    private void kqc$copyPreference(ServerPlayer old, boolean alive, CallbackInfo ci) {
++        if (old.entityTags().contains(HearingAccess.TAG))
++            ((ServerPlayer)(Object)this).addTag(HearingAccess.TAG);
++        if (old.entityTags().contains(HearingAccess.DISMISSED))
++            ((ServerPlayer)(Object)this).addTag(HearingAccess.DISMISSED);
+         ((PlayerAccessMixin)(Object)old).kqc$clearNearbyBar();
+         ((KillerQueen)old).kqc$disarm();
+-        ((KillerQueen)old).kqc$transferTo((ServerPlayerEntity)(Object)this);
++        ((KillerQueen)old).kqc$transferTo((ServerPlayer)(Object)this);
+     }
+ }
+--- a/src/main/java/uk/aste/kqc/mixin/PlayerManagerMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/PlayerManagerMixin.java
+@@ -4,25 +4,24 @@
+ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+ import com.llamalad7.mixinextras.sugar.Share;
+ import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
+-import net.minecraft.storage.ReadView;
+ import java.util.Optional;
+-import net.minecraft.network.ClientConnection;
+-import net.minecraft.server.PlayerManager;
+-import net.minecraft.server.network.ConnectedClientData;
+-import net.minecraft.server.network.ServerPlayerEntity;
++import net.minecraft.network.Connection;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.server.network.CommonListenerCookie;
++import net.minecraft.server.players.PlayerList;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
+ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+ import uk.aste.kqc.HearingAccess;
+ 
+-@Mixin(PlayerManager.class)
++@Mixin(PlayerList.class)
+ abstract class PlayerManagerMixin {
+-    @Inject(method = "onPlayerConnect", at = @At("TAIL"))
+-    private void kqc$welcome(ClientConnection connection, ServerPlayerEntity player, ConnectedClientData data, CallbackInfo ci) {
+-        var mode = AnnouncementSettings.get(player.getEntityWorld().getServer()).mode(AnnouncementSettings.isOp(player));
+-        if ((mode == AnnouncementSettings.Mode.ALWAYS || mode == AnnouncementSettings.Mode.FIRST_JOIN && ((PlayerManager)(Object)this).loadPlayerData(player.getPlayerConfigEntry()).isEmpty())
+-                && !player.getCommandTags().contains(HearingAccess.DISMISSED)) {
++    @Inject(method = "placeNewPlayer", at = @At("TAIL"))
++    private void kqc$welcome(Connection connection, ServerPlayer player, CommonListenerCookie data, CallbackInfo ci) {
++        var mode = AnnouncementSettings.get(player.level().getServer()).mode(AnnouncementSettings.isOp(player));
++        if ((mode == AnnouncementSettings.Mode.ALWAYS || mode == AnnouncementSettings.Mode.FIRST_JOIN && ((PlayerList)(Object)this).loadPlayerData(player.nameAndId()).isEmpty())
++                && !player.entityTags().contains(HearingAccess.DISMISSED)) {
+             HearingAccess.of(player).welcome(player);
+         }
+     }
+--- a/src/main/resources/fabric.mod.json
++++ b/src/main/resources/fabric.mod.json
+@@ -1,7 +1,7 @@
+ {
+   "schemaVersion": 1,
+   "id": "kqc",
+-  "version": "1.7.45+1.21.11",
++  "version": "1.7.45+26.1",
+   "name": "Killer Queen Creeper",
+   "description": "Creepers leave a timed mark that milk can disarm.",
+   "environment": "server",
+@@ -9,9 +9,9 @@
+     "kqc.mixins.json"
+   ],
+   "depends": {
+-    "fabricloader": ">=0.16.14",
+-    "minecraft": "1.21.11",
+-    "java": ">=21"
++    "fabricloader": ">=0.19.5",
++    "minecraft": "26.1",
++    "java": ">=25"
+   },
+   "authors": [
+     "aste"
+--- a/src/main/resources/kqc.mixins.json
++++ b/src/main/resources/kqc.mixins.json
+@@ -1,7 +1,7 @@
+ {
+   "required": true,
+   "package": "uk.aste.kqc.mixin",
+-  "compatibilityLevel": "JAVA_21",
++  "compatibilityLevel": "JAVA_25",
+   "mixins": [
+     "CreeperMixin",
+     "LivingEntityMixin",

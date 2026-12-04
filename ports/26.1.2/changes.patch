@@ -1,0 +1,37 @@
+--- a/build.gradle
++++ b/build.gradle
+@@ -1,10 +1,10 @@
+ plugins { id 'net.fabricmc.fabric-loom' version '1.19.7' }
+-version = '1.7.45+26.1.1'
++version = '1.7.45+26.1.2'
+ group = 'uk.aste'
+ dependencies {
+-    minecraft 'com.mojang:minecraft:26.1.1'
++    minecraft 'com.mojang:minecraft:26.1.2'
+     implementation 'net.fabricmc:fabric-loader:0.20.1'
+-    include implementation('net.fabricmc.fabric-api:fabric-api-base:2.0.3+ece06323b3')
+-    include implementation('net.fabricmc.fabric-api:fabric-resource-loader-v1:2.0.9+d871b99eb3')
++    include implementation('net.fabricmc.fabric-api:fabric-api-base:2.0.3+ece063234c')
++    include implementation('net.fabricmc.fabric-api:fabric-resource-loader-v1:2.0.10+7c44c7324c')
+ }
+ java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+--- a/src/main/resources/fabric.mod.json
++++ b/src/main/resources/fabric.mod.json
+@@ -1,7 +1,7 @@
+ {
+   "schemaVersion": 1,
+   "id": "kqc",
+-  "version": "1.7.45+26.1.1",
++  "version": "1.7.45+26.1.2",
+   "name": "Killer Queen Creeper",
+   "description": "Creepers leave a timed mark that milk can disarm.",
+   "environment": "server",
+@@ -10,7 +10,7 @@
+   ],
+   "depends": {
+     "fabricloader": ">=0.19.5",
+-    "minecraft": "26.1.1",
++    "minecraft": "26.1.2",
+     "java": ">=25"
+   },
+   "authors": [

@@ -1,0 +1,273 @@
+--- a/build.gradle
++++ b/build.gradle
+@@ -1,11 +1,11 @@
+-plugins { id 'fabric-loom' version '1.9.2' }
+-version = '1.7.45+1.21.4'
++plugins { id 'fabric-loom' version '1.10.5' }
++version = '1.7.45+1.21.5'
+ group = 'uk.aste'
+ dependencies {
+-    include modImplementation("net.fabricmc.fabric-api:fabric-api-base:0.4.54+b47eab6b04")
+-    include modImplementation('net.fabricmc.fabric-api:fabric-resource-loader-v0:3.1.1+360374ac04')
+-    minecraft 'com.mojang:minecraft:1.21.4'
+-    mappings 'net.fabricmc:yarn:1.21.4+build.8:v2'
++    include modImplementation("net.fabricmc.fabric-api:fabric-api-base:0.4.62+73a52b4b49")
++    include modImplementation('net.fabricmc.fabric-api:fabric-resource-loader-v0:3.1.7+847e5f5c49')
++    minecraft 'com.mojang:minecraft:1.21.5'
++    mappings 'net.fabricmc:yarn:1.21.5+build.1:v2'
+     modImplementation 'net.fabricmc:fabric-loader:0.16.14'
+ }
+ java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+--- a/src/main/java/uk/aste/kqc/AnnouncementSettings.java
++++ b/src/main/java/uk/aste/kqc/AnnouncementSettings.java
+@@ -111,32 +111,32 @@
+     private boolean griefing = true;
+     private Mode players = Mode.FIRST_JOIN;
+     private Mode operators = Mode.FIRST_JOIN;
+-    private static final Type<AnnouncementSettings> TYPE = new Type<>(AnnouncementSettings::new,
+-        (nbt, registries) -> {
++    private static final net.minecraft.world.PersistentStateType<AnnouncementSettings> TYPE = new net.minecraft.world.PersistentStateType<>("aste_announcements", AnnouncementSettings::new, NbtCompound.CODEC.xmap(
++        nbt -> {
+             var settings = new AnnouncementSettings();
+             for (var mode : Lightning.values()) {
+-                if (mode.id().equals(nbt.getString("creeper_lightning"))) settings.creeperLightning = mode;
+-                if (mode.id().equals(nbt.getString("victim_lightning"))) settings.victimLightning = mode;
++                if (mode.id().equals(nbt.getString("creeper_lightning", ""))) settings.creeperLightning = mode;
++                if (mode.id().equals(nbt.getString("victim_lightning", ""))) settings.victimLightning = mode;
+             }
+             for (var channel : Channel.values()) {
+-                var rule = nbt.getCompound("chain_" + channel.id());
+-                settings.chains.put(channel, new ChainRule(rule.getBoolean("enabled"), rule.contains("limit") ? Math.max(0, rule.getInt("limit")) : 0,
+-                    rule.getBoolean("skip")));
++                var rule = nbt.getCompoundOrEmpty("chain_" + channel.id());
++                settings.chains.put(channel, new ChainRule(rule.getBoolean("enabled", false), Math.max(0, rule.getInt("limit", 0)),
++                    rule.getBoolean("skip", false)));
+             }
+-            if (nbt.contains("mark_seconds")) settings.markSeconds = Math.clamp(nbt.getInt("mark_seconds"), 1, MAX_MARK_SECONDS);
+-            settings.creeperMode = nbt.getBoolean("creeper_explosion") ? CreeperMode.BOTH : CreeperMode.KILLER_QUEEN;
++            if (nbt.contains("mark_seconds")) settings.markSeconds = Math.clamp(nbt.getInt("mark_seconds", 0), 1, MAX_MARK_SECONDS);
++            settings.creeperMode = nbt.getBoolean("creeper_explosion", false) ? CreeperMode.BOTH : CreeperMode.KILLER_QUEEN;
+             for (var mode : CreeperMode.values()) {
+-                if (mode.name().equals(nbt.getString("creeper_mode"))) settings.creeperMode = mode;
++                if (mode.name().equals(nbt.getString("creeper_mode", ""))) settings.creeperMode = mode;
+             }
+-            if (nbt.contains("initial_limit")) settings.initialLimit = Math.max(0, nbt.getInt("initial_limit"));
+-            settings.griefing = !nbt.contains("griefing") || nbt.getBoolean("griefing");
+-            settings.players = Mode.read(nbt.getString("players"), settings.players);
+-            settings.operators = Mode.read(nbt.getString("operators"), settings.operators);
++            if (nbt.contains("initial_limit")) settings.initialLimit = Math.max(0, nbt.getInt("initial_limit", 0));
++            settings.griefing = !nbt.contains("griefing") || nbt.getBoolean("griefing", false);
++            settings.players = Mode.read(nbt.getString("players", ""), settings.players);
++            settings.operators = Mode.read(nbt.getString("operators", ""), settings.operators);
+             return settings;
+-        }, net.minecraft.datafixer.DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
++        }, s -> s.writeNbt(new NbtCompound())), net.minecraft.datafixer.DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+ 
+     public static AnnouncementSettings get(MinecraftServer server) {
+-        return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE, "aste_announcements");
++        return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE);
+     }
+ 
+     public static boolean isOp(ServerPlayerEntity player) {
+@@ -165,7 +165,7 @@
+         markDirty();
+     }
+ 
+-    @Override public NbtCompound writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
++    private NbtCompound writeNbt(NbtCompound nbt) {
+         for (var channel : Channel.values()) {
+             var rule = chain(channel);
+             var data = new NbtCompound();
+--- /dev/null
++++ b/src/main/java/uk/aste/kqc/BlastShield.java
+@@ -0,0 +1,29 @@
++package uk.aste.kqc;
++
++import net.minecraft.component.DataComponentTypes;
++import net.minecraft.entity.LivingEntity;
++import net.minecraft.util.math.MathHelper;
++import net.minecraft.util.math.Vec3d;
++import net.minecraft.world.explosion.ExplosionImpl;
++
++public final class BlastShield {
++    private BlastShield() {}
++
++    // Preview blocking without consuming shield durability or triggering retaliation.
++    public static float remainingDamage(LivingEntity target, ExplosionImpl blast, float damage) {
++        var stack = target.getBlockingItem();
++        if (stack == null) return damage;
++        var block = stack.get(DataComponentTypes.BLOCKS_ATTACKS);
++        var source = blast.getDamageSource();
++        if (block == null || block.bypassedBy().filter(source::isIn).isPresent()) return damage;
++        var origin = source.getPosition();
++        double angle = Math.PI;
++        if (origin != null) {
++            var delta = origin.subtract(target.getPos());
++            var direction = new Vec3d(delta.x, 0, delta.z).normalize();
++            var facing = target.getRotationVector(0, target.getHeadYaw());
++            angle = Math.acos(MathHelper.clamp(direction.dotProduct(facing), -1, 1));
++        }
++        return Math.max(0, damage - block.getDamageReductionAmount(source, damage, angle));
++    }
++}
+--- a/src/main/java/uk/aste/kqc/HearingAccess.java
++++ b/src/main/java/uk/aste/kqc/HearingAccess.java
+@@ -64,7 +64,7 @@
+     public void welcome(ServerPlayerEntity player) {
+         long count = SettingsMenu.projects(player).size();
+         Text author = Text.literal("aste").styled(style -> style.withColor(Formatting.LIGHT_PURPLE).withUnderline(true)
+-            .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, WEBSITE)));
++            .withClickEvent(new net.minecraft.text.ClickEvent.OpenUrl(java.net.URI.create(WEBSITE))));
+         String quantity = switch (this) {
+             case CN -> count + " 个模组";
+             case TW -> count + " 個模組";
+@@ -72,7 +72,7 @@
+             case EN -> count + (count == 1 ? " game modification" : " game modifications");
+         };
+         Text mods = Text.literal(quantity).styled(style -> style.withColor(Formatting.GREEN).withUnderline(true)
+-            .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, MODRINTH)));
++            .withClickEvent(new net.minecraft.text.ClickEvent.OpenUrl(java.net.URI.create(MODRINTH))));
+         var message = switch (this) {
+             case EN -> Text.literal("Loaded ").append(mods).append(" by ").append(author).append(".");
+             case CN -> Text.literal("已加载 ").append(author).append(" 的 ").append(mods).append("。");
+@@ -211,7 +211,7 @@
+ 
+     static Text action(String label, String command, Formatting color) {
+         return Text.literal("[" + label + "]").styled(style -> style.withColor(color).withUnderline(true)
+-            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command)));
++            .withClickEvent(new net.minecraft.text.ClickEvent.RunCommand(command)));
+     }
+ 
+     public static void award(ServerPlayerEntity player, Identifier id) {
+--- a/src/main/java/uk/aste/kqc/MarkDetonation.java
++++ b/src/main/java/uk/aste/kqc/MarkDetonation.java
+@@ -63,7 +63,7 @@
+         int count = 0;
+         for (var target : candidates) {
+             float exposure = ExplosionImpl.calculateReceivedDamage(preview.getPosition(), target);
+-            float damage = target.blockedByShield(preview.getDamageSource()) ? 0 : Math.max(0, vanilla.calculateDamage(preview, target, exposure));
++            float damage = BlastShield.remainingDamage(target, preview, Math.max(0, vanilla.calculateDamage(preview, target, exposure)));
+             var receipt = ((KillerQueen)target).kqc$tryMark(charged, electrified, damage);
+             if (receipt == KillerQueen.Receipt.REJECTED) continue;
+             if (receipt == KillerQueen.Receipt.NEW) {
+--- a/src/main/java/uk/aste/kqc/SettingsMenu.java
++++ b/src/main/java/uk/aste/kqc/SettingsMenu.java
+@@ -104,7 +104,7 @@
+                     .map(value -> Identifier.tryParse(value.getAsString()));
+                 String command = !configurable && creativeTab.isPresent() ? "/aste catalog " + creativeTab.get() : kqc ? PAGE + "kqc" : PAGE + "project " + id + " 1";
+                 menu.append("\n").append(name.styled(style -> configurable || creativeTab.isPresent() ? style.withColor(Formatting.GREEN).withUnderline(true)
+-                    .withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.RUN_COMMAND, command))
++                    .withClickEvent(new net.minecraft.text.ClickEvent.RunCommand(command))
+                     : style.withColor(Formatting.GREEN)));
+                 any = true;
+             }
+@@ -285,7 +285,7 @@
+ 
+     private static MutableText explained(String name, String hint) {
+         return settingName(name).styled(style -> style.withHoverEvent(
+-            new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT, Text.literal(hint))));
++            new net.minecraft.text.HoverEvent.ShowText( Text.literal(hint))));
+     }
+ 
+     private static MutableText settingName(String name) {
+@@ -298,8 +298,8 @@
+         else menu.append(Text.literal("[−]"));
+         var value = current == 0 ? lang.local("Unlimited", "无限", "無限", "無制限") : Integer.toString(current);
+         menu.append(" ").append(Text.literal("[" + value + " ✎]").styled(style -> style.withColor(CONTROL)
+-            .withUnderline(true).withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.SUGGEST_COMMAND, command + " "))
+-            .withHoverEvent(new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT, Text.literal(hint)))));
++            .withUnderline(true).withClickEvent(new net.minecraft.text.ClickEvent.SuggestCommand(command + " "))
++            .withHoverEvent(new net.minecraft.text.HoverEvent.ShowText( Text.literal(hint)))));
+         menu.append(" ");
+         if (current < max) menu.append(HearingAccess.action("+", command + " " + (current + 1), CONTROL));
+         else menu.append(Text.literal("[+]"));
+--- a/src/main/java/uk/aste/kqc/mixin/AdvancementLanguageMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/AdvancementLanguageMixin.java
+@@ -17,6 +17,6 @@
+         var lang = HearingAccess.of(play.player);
+         return new AdvancementUpdateS2CPacket(update.shouldClearCurrent(),
+             update.getAdvancementsToEarn().stream().map(lang::localize).toList(),
+-            update.getAdvancementIdsToRemove(), update.getAdvancementsToProgress());
++            update.getAdvancementIdsToRemove(), update.getAdvancementsToProgress(), update.shouldShowToast());
+     }
+ }
+--- a/src/main/java/uk/aste/kqc/mixin/CreeperMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/CreeperMixin.java
+@@ -70,9 +70,9 @@
+                 creeper.getX() - target.getX(), creeper.getZ() - target.getZ());
+             target.velocityModified = true;
+             float damage = 0;
+-            if (power > 0 && distance <= 2 * power && !target.blockedByShield(original.getDamageSource())) {
++            if (power > 0 && distance <= 2 * power) {
+                 float exposure = ExplosionImpl.calculateReceivedDamage(creeper.getPos(), target);
+-                damage = behavior.calculateDamage(original, target, exposure);
++                damage = uk.aste.kqc.BlastShield.remainingDamage(target, original, behavior.calculateDamage(original, target, exposure));
+             }
+             var mark = (KillerQueen) target;
+             if (mark.kqc$remainingTicks() > 0) {
+--- a/src/main/java/uk/aste/kqc/mixin/LivingEntityMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/LivingEntityMixin.java
+@@ -216,21 +216,21 @@
+ 
+     @Inject(method = "readCustomDataFromNbt", at = @At("HEAD"))
+     private void kqc$load(NbtCompound nbt, CallbackInfo ci) {
+-        kqc$chainBlockedUntil = nbt.getLong("KqcChainBlockedUntil");
+-        kqc$duration = nbt.getInt("KqcDuration");
++        kqc$chainBlockedUntil = nbt.getLong("KqcChainBlockedUntil", 0L);
++        kqc$duration = nbt.getInt("KqcDuration", 0);
+         if (kqc$duration <= 0) kqc$duration = 200;
+-        kqc$ticks = Math.clamp(nbt.getInt("KqcFuse"), 0, kqc$duration);
+-        kqc$charged = nbt.getBoolean("KqcCharged");
+-        kqc$electrified = kqc$charged || nbt.getBoolean("KqcElectrified");
+-        kqc$originalDamage = nbt.contains("KqcOriginalDamage", NbtElement.NUMBER_TYPE) ? nbt.getFloat("KqcOriginalDamage") : -1;
++        kqc$ticks = Math.clamp(nbt.getInt("KqcFuse", 0), 0, kqc$duration);
++        kqc$charged = nbt.getBoolean("KqcCharged", false);
++        kqc$electrified = kqc$charged || nbt.getBoolean("KqcElectrified", false);
++        kqc$originalDamage = nbt.contains("KqcOriginalDamage") ? nbt.getFloat("KqcOriginalDamage", 0F) : -1;
+         // Import an active mark saved by version 1.0 before vanilla reads effects.
+-        var effects = nbt.getList("active_effects", NbtElement.COMPOUND_TYPE);
++        var effects = nbt.getListOrEmpty("active_effects");
+         for (int i = effects.size() - 1; i >= 0; i--) {
+-            var effect = effects.getCompound(i);
+-            if ("kqc:killer_queen".equals(effect.getString("id"))) {
+-                kqc$ticks = Math.clamp(effect.getInt("duration"), 1, 200);
++            var effect = effects.getCompoundOrEmpty(i);
++            if ("kqc:killer_queen".equals(effect.getString("id", ""))) {
++                kqc$ticks = Math.clamp(effect.getInt("duration", 0), 1, 200);
+                 kqc$duration = 200;
+-                kqc$charged = effect.getByte("amplifier") > 0;
++                kqc$charged = effect.getByte("amplifier", (byte)0) > 0;
+                 kqc$electrified = kqc$charged;
+                 effects.remove(i);
+             }
+--- a/src/main/resources/data/aste/advancement/root.json
++++ b/src/main/resources/data/aste/advancement/root.json
+@@ -14,7 +14,7 @@
+     "show_toast": false,
+     "announce_to_chat": false,
+     "hidden": false,
+-    "background": "minecraft:textures/block/moss_block.png"
++    "background": "minecraft:block/moss_block"
+   },
+   "criteria": {
+     "complete": {
+--- a/src/main/resources/fabric.mod.json
++++ b/src/main/resources/fabric.mod.json
+@@ -1,7 +1,7 @@
+ {
+   "schemaVersion": 1,
+   "id": "kqc",
+-  "version": "1.7.45+1.21.4",
++  "version": "1.7.45+1.21.5",
+   "name": "Killer Queen Creeper",
+   "description": "Creepers leave a timed mark that milk can disarm.",
+   "environment": "server",
+@@ -10,7 +10,7 @@
+   ],
+   "depends": {
+     "fabricloader": ">=0.16.14",
+-    "minecraft": "1.21.4",
++    "minecraft": "1.21.5",
+     "java": ">=21"
+   },
+   "authors": [

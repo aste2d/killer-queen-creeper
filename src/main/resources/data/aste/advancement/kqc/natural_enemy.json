@@ -1,0 +1,30 @@
+{
+  "parent": "aste:loaded/killer_queen_creeper",
+  "display": {
+    "icon": {
+      "id": "minecraft:cod"
+    },
+    "title": "Natural Enemy",
+    "description": "Tame a cat. Creepers fear cats and ocelots, both of which are immune to their marks.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:tame_animal",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "minecraft:cat"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

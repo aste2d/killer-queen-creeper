@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "kqc",
+  "version": "1.7.45+1.21.4",
+  "name": "Killer Queen Creeper",
+  "description": "Creepers leave a timed mark that milk can disarm.",
+  "environment": "server",
+  "mixins": [
+    "kqc.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "minecraft": "1.21.4",
+    "java": ">=21"
+  },
+  "authors": [
+    "aste"
+  ],
+  "license": "All-Rights-Reserved",
+  "contact": {
+    "homepage": "https://www.aste2d.com"
+  }
+}

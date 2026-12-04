@@ -1,0 +1,270 @@
+--- a/build.gradle
++++ b/build.gradle
+@@ -1,11 +1,11 @@
+-plugins { id 'fabric-loom' version '1.9.2' }
+-version = '1.7.45+1.21.4'
++plugins { id 'fabric-loom' version '1.10.5' }
++version = '1.7.45+1.21.1'
+ group = 'uk.aste'
+ dependencies {
+-    include modImplementation("net.fabricmc.fabric-api:fabric-api-base:0.4.54+b47eab6b04")
+-    include modImplementation('net.fabricmc.fabric-api:fabric-resource-loader-v0:3.1.1+360374ac04')
+-    minecraft 'com.mojang:minecraft:1.21.4'
+-    mappings 'net.fabricmc:yarn:1.21.4+build.8:v2'
++    include modImplementation("net.fabricmc.fabric-api:fabric-api-base:0.4.42+6573ed8c19")
++    include modImplementation('net.fabricmc.fabric-api:fabric-resource-loader-v0:1.3.1+5b5275af19')
++    minecraft 'com.mojang:minecraft:1.21.1'
++    mappings 'net.fabricmc:yarn:1.21.1+build.3:v2'
+     modImplementation 'net.fabricmc:fabric-loader:0.16.14'
+ }
+ java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+--- a/src/main/java/uk/aste/kqc/ChargedMark.java
++++ b/src/main/java/uk/aste/kqc/ChargedMark.java
+@@ -8,7 +8,7 @@
+ import net.minecraft.server.world.ServerWorld;
+ 
+ public final class ChargedMark {
+-    private static final DustParticleEffect BLUE = new DustParticleEffect(0x68ACFF, 0.9F);
++    private static final DustParticleEffect BLUE = new DustParticleEffect(new org.joml.Vector3f(104 / 255F, 172 / 255F, 255 / 255F), 0.9F);
+ 
+     private ChargedMark() {}
+ 
+--- a/src/main/java/uk/aste/kqc/MarkDetonation.java
++++ b/src/main/java/uk/aste/kqc/MarkDetonation.java
+@@ -10,7 +10,7 @@
+ import net.minecraft.world.World;
+ import net.minecraft.world.explosion.Explosion;
+ import net.minecraft.world.explosion.ExplosionBehavior;
+-import net.minecraft.world.explosion.ExplosionImpl;
++
+ 
+ public final class MarkDetonation {
+     private MarkDetonation() {}
+@@ -32,10 +32,10 @@
+         if (blast.enabled() || boltTransfer) {
+             var origin = carrier.getPos();
+             var vanilla = new ExplosionBehavior();
+-            var preview = new ExplosionImpl(world, null, null, vanilla, origin, power, false, Explosion.DestructionType.KEEP);
++            var preview = new Explosion(world, null, origin.x, origin.y, origin.z, power, false, Explosion.DestructionType.KEEP);
+             var targets = world.getEntitiesByClass(LivingEntity.class, carrier.getBoundingBox().expand(power * 2),
+                 e -> eligible(e, carrier) && e.squaredDistanceTo(origin) <= 4 * power * power
+-                    && ExplosionImpl.calculateReceivedDamage(origin, e) > 0);
++                    && Explosion.getExposure(origin, e) > 0);
+             if (blast.enabled() && transfer(targets, origin, origin, blast, charged, electrified, preview, vanilla) && blast.skip()) return;
+             if (boltTransfer) {
+                 for (var target : targets) {
+@@ -58,12 +58,11 @@
+     }
+ 
+     private static boolean transfer(List<LivingEntity> candidates, Vec3d origin, Vec3d carrierPosition, AnnouncementSettings.ChainRule rule,
+-            boolean charged, boolean electrified, ExplosionImpl preview, ExplosionBehavior vanilla) {
++            boolean charged, boolean electrified, Explosion preview, ExplosionBehavior vanilla) {
+         candidates.sort(Comparator.<LivingEntity>comparingDouble(e -> e.squaredDistanceTo(origin)).thenComparing(LivingEntity::getUuid));
+         int count = 0;
+         for (var target : candidates) {
+-            float exposure = ExplosionImpl.calculateReceivedDamage(preview.getPosition(), target);
+-            float damage = target.blockedByShield(preview.getDamageSource()) ? 0 : Math.max(0, vanilla.calculateDamage(preview, target, exposure));
++            float damage = target.blockedByShield(Explosion.createDamageSource(target.getWorld(), null)) ? 0 : Math.max(0, vanilla.calculateDamage(preview, target));
+             var receipt = ((KillerQueen)target).kqc$tryMark(charged, electrified, damage);
+             if (receipt == KillerQueen.Receipt.REJECTED) continue;
+             if (receipt == KillerQueen.Receipt.NEW) {
+--- a/src/main/java/uk/aste/kqc/MarkExplosionBehavior.java
++++ b/src/main/java/uk/aste/kqc/MarkExplosionBehavior.java
+@@ -30,13 +30,13 @@
+     }
+ 
+     @Override
+-    public float calculateDamage(Explosion explosion, Entity target, float exposure) {
+-        if (electrified && target != carrier && exposure > 0 && target instanceof LivingEntity living && living.isAlive() && !living.isSpectator()
++    public float calculateDamage(Explosion explosion, Entity target) {
++        if (electrified && target != carrier && Explosion.getExposure(explosion.getPosition(), target) > 0 && target instanceof LivingEntity living && living.isAlive() && !living.isSpectator()
+                 && !(living instanceof ServerPlayerEntity player && player.isCreative())) {
+             struck.add(living);
+         }
+-        if (target != carrier) return super.calculateDamage(explosion, target, exposure);
+-        float base = originalDamage >= 0 ? originalDamage : super.calculateDamage(explosion, target, exposure);
++        if (target != carrier) return super.calculateDamage(explosion, target);
++        float base = originalDamage >= 0 ? originalDamage : super.calculateDamage(explosion, target);
+         return inWater ? base * 0.5F : base;
+     }
+ 
+--- a/src/main/java/uk/aste/kqc/PackSetting.java
++++ b/src/main/java/uk/aste/kqc/PackSetting.java
+@@ -32,7 +32,7 @@
+                     var labels = JsonHelper.getObject(data, "label");
+                     if (JsonHelper.getString(labels, "en_us").isBlank()) throw new IllegalArgumentException("Empty English label");
+                     for (var label : labels.entrySet()) JsonHelper.getString(labels, label.getKey());
+-                    var icon = Registries.ITEM.getOptionalValue(Identifier.of(JsonHelper.getString(data, "icon"))).orElseThrow();
++                    var icon = Registries.ITEM.getOrEmpty(Identifier.of(JsonHelper.getString(data, "icon"))).orElseThrow();
+                     String objective = JsonHelper.getString(data, "objective");
+                     if (!objective.matches("[A-Za-z0-9_.+-]{1,16}")) throw new IllegalArgumentException("Invalid objective");
+                     boolean global = switch (JsonHelper.getString(data, "scope")) {
+--- a/src/main/java/uk/aste/kqc/SettingsMenu.java
++++ b/src/main/java/uk/aste/kqc/SettingsMenu.java
+@@ -14,7 +14,7 @@
+     private SettingsMenu() {}
+ 
+     private static MutableText menuText() {
+-        return Text.empty().styled(style -> style.withShadowColor(0xFF181818));
++        return Text.empty();
+     }
+ 
+     record Project(Identifier id, Text title) {}
+--- a/src/main/java/uk/aste/kqc/mixin/CreeperMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/CreeperMixin.java
+@@ -12,7 +12,7 @@
+ import net.minecraft.world.event.GameEvent;
+ import net.minecraft.world.explosion.Explosion;
+ import net.minecraft.world.explosion.ExplosionBehavior;
+-import net.minecraft.world.explosion.ExplosionImpl;
++
+ import org.spongepowered.asm.mixin.Shadow;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.*;
+@@ -41,7 +41,7 @@
+         var settings = AnnouncementSettings.get(world.getServer());
+         if (settings.creeperMode() == AnnouncementSettings.CreeperMode.VANILLA) return;
+         callback.cancel();
+-        double radius = creeper.isCharged() ? 8 : 5;
++        double radius = creeper.shouldRenderOverlay() ? 8 : 5;
+         Vec3d origin = new Vec3d(creeper.getX(), creeper.getBodyY(0.5), creeper.getZ());
+         if (!settings.creeperExplosion()) {
+             world.playSound(null, creeper.getBlockPos(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(),
+@@ -49,13 +49,13 @@
+             world.spawnParticles(ParticleTypes.POOF, origin.x, origin.y, origin.z, 32, 0.65, 0.45, 0.65, 0.12);
+             creeper.emitGameEvent(GameEvent.EXPLODE);
+         }
+-        float power = Math.max(0, explosionRadius) * (creeper.isCharged() ? 2F : 1F);
++        float power = Math.max(0, explosionRadius) * (creeper.shouldRenderOverlay() ? 2F : 1F);
+         ExplosionBehavior behavior = new ExplosionBehavior();
+         // Geometry and damage source only. This explosion is never executed.
+-        ExplosionImpl original = new ExplosionImpl(world, creeper, null, behavior, creeper.getPos(),
++        Explosion original = new Explosion(world, creeper, creeper.getX(), creeper.getY(), creeper.getZ(),
+             power, false, Explosion.DestructionType.KEEP);
+         var lightning = settings.lightning(AnnouncementSettings.Stage.CREEPER);
+-        if (creeper.isCharged() && lightning.source()) ChargedMark.strike(world, creeper);
++        if (creeper.shouldRenderOverlay() && lightning.source()) ChargedMark.strike(world, creeper);
+         var targets = world.getEntitiesByClass(LivingEntity.class,
+                 creeper.getBoundingBox().expand(radius), e -> e != creeper && e.isAlive() && !e.isSpectator());
+         targets.sort(java.util.Comparator.<LivingEntity>comparingDouble(creeper::distanceTo).thenComparing(LivingEntity::getUuid));
+@@ -70,18 +70,17 @@
+                 creeper.getX() - target.getX(), creeper.getZ() - target.getZ());
+             target.velocityModified = true;
+             float damage = 0;
+-            if (power > 0 && distance <= 2 * power && !target.blockedByShield(original.getDamageSource())) {
+-                float exposure = ExplosionImpl.calculateReceivedDamage(creeper.getPos(), target);
+-                damage = behavior.calculateDamage(original, target, exposure);
++            if (power > 0 && distance <= 2 * power && !target.blockedByShield(Explosion.createDamageSource(world, creeper))) {
++                damage = behavior.calculateDamage(original, target);
+             }
+             var mark = (KillerQueen) target;
+             if (mark.kqc$remainingTicks() > 0) {
+-                mark.kqc$mark(creeper.isCharged(), damage);
++                mark.kqc$mark(creeper.shouldRenderOverlay(), damage);
+             } else if (settings.initialLimit() == 0 || marked < settings.initialLimit()) {
+-                mark.kqc$mark(creeper.isCharged(), damage);
++                mark.kqc$mark(creeper.shouldRenderOverlay(), damage);
+                 if (mark.kqc$remainingTicks() > 0) marked++;
+             }
+-            if (creeper.isCharged() && lightning.victim()) ChargedMark.strike(world, target);
++            if (creeper.shouldRenderOverlay() && lightning.victim()) ChargedMark.strike(world, target);
+         }
+         if (settings.creeperExplosion() && power > 0) {
+             world.createExplosion(creeper, null, uk.aste.kqc.InitialExplosionBehavior.INSTANCE, creeper.getPos(), power, false,
+--- a/src/main/java/uk/aste/kqc/mixin/LivingEntityMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/LivingEntityMixin.java
+@@ -75,8 +75,8 @@
+     }
+ 
+     @Unique private ServerBossBar kqc$bar;
+-    @Unique private static final DustParticleEffect KQC_GREEN = new DustParticleEffect(0x75D946, 0.78F);
+-    @Unique private static final DustParticleEffect KQC_LIME = new DustParticleEffect(0xB6F46C, 0.63F);
++    @Unique private static final DustParticleEffect KQC_GREEN = new DustParticleEffect(new org.joml.Vector3f(117 / 255F, 217 / 255F, 70 / 255F), 0.78F);
++    @Unique private static final DustParticleEffect KQC_LIME = new DustParticleEffect(new org.joml.Vector3f(182 / 255F, 244 / 255F, 108 / 255F), 0.63F);
+ 
+     @Unique private void kqc$updateBar() {
+         if (!(kqc$entity() instanceof ServerPlayerEntity player)) return;
+@@ -112,7 +112,7 @@
+             double dz = Math.sin(angle);
+             double y = e.getBodyY(0.3 + world.random.nextDouble() * 0.4);
+             for (var viewer : viewers) {
+-                world.spawnParticles(viewer, i % 2 == 0 ? KQC_GREEN : KQC_LIME, true, false,
++                world.spawnParticles(viewer, i % 2 == 0 ? KQC_GREEN : KQC_LIME, true,
+                     e.getX() + radius * dx, y, e.getZ() + radius * dz, 0, 0.12 * dx, -1, 0.12 * dz, 0.16);
+             }
+         }
+@@ -123,7 +123,7 @@
+             Vec3d down = front.crossProduct(side);
+             double offset = world.random.nextBoolean() ? 0.34 : -0.34;
+             Vec3d cue = player.getEyePos().add(front.multiply(0.95)).add(side.multiply(offset)).add(down.multiply(0.18));
+-            world.spawnParticles(player, KQC_GREEN, true, false, cue.x, cue.y, cue.z, 0, 0, -1, 0, 0.12);
++            world.spawnParticles(player, KQC_GREEN, true, cue.x, cue.y, cue.z, 0, 0, -1, 0, 0.12);
+         }
+     }
+ 
+--- a/src/main/java/uk/aste/kqc/mixin/MobConversionMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/MobConversionMixin.java
+@@ -9,7 +9,7 @@
+ 
+ @Mixin(MobEntity.class)
+ abstract class MobConversionMixin {
+-    @Inject(method = "convertTo(Lnet/minecraft/entity/EntityType;Lnet/minecraft/entity/conversion/EntityConversionContext;Lnet/minecraft/entity/SpawnReason;Lnet/minecraft/entity/conversion/EntityConversionContext$Finalizer;)Lnet/minecraft/entity/mob/MobEntity;", at = @At("RETURN"))
++    @Inject(method = "convertTo(Lnet/minecraft/entity/EntityType;Z)Lnet/minecraft/entity/mob/MobEntity;", at = @At("RETURN"))
+     private void kqc$transferMark(CallbackInfoReturnable<MobEntity> result) {
+         if (result.getReturnValue() != null) ((KillerQueen)this).kqc$transferTo(result.getReturnValue());
+     }
+--- a/src/main/java/uk/aste/kqc/mixin/PlayerManagerMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/PlayerManagerMixin.java
+@@ -1,7 +1,9 @@
+ package uk.aste.kqc.mixin;
+ 
+ import uk.aste.kqc.AnnouncementSettings;
+-import com.llamalad7.mixinextras.sugar.Local;
++import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
++import com.llamalad7.mixinextras.sugar.Share;
++import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
+ import net.minecraft.nbt.NbtCompound;
+ import java.util.Optional;
+ import net.minecraft.network.ClientConnection;
+@@ -16,11 +18,19 @@
+ 
+ @Mixin(PlayerManager.class)
+ abstract class PlayerManagerMixin {
++    @ModifyExpressionValue(method = "onPlayerConnect", at = @At(value = "INVOKE",
++            target = "Lnet/minecraft/server/PlayerManager;loadPlayerData(Lnet/minecraft/server/network/ServerPlayerEntity;)Ljava/util/Optional;"))
++    private Optional<NbtCompound> kqc$rememberFirstJoin(Optional<NbtCompound> saved,
++            @Share("firstJoin") LocalBooleanRef firstJoin) {
++        firstJoin.set(saved.isEmpty());
++        return saved;
++    }
++
+     @Inject(method = "onPlayerConnect", at = @At("TAIL"))
+     private void kqc$welcome(ClientConnection connection, ServerPlayerEntity player, ConnectedClientData data, CallbackInfo ci,
+-            @Local(index = 7) Optional<NbtCompound> savedPlayer) {
++            @Share("firstJoin") LocalBooleanRef firstJoin) {
+         var mode = AnnouncementSettings.get(player.getServerWorld().getServer()).mode(AnnouncementSettings.isOp(player));
+-        if ((mode == AnnouncementSettings.Mode.ALWAYS || mode == AnnouncementSettings.Mode.FIRST_JOIN && savedPlayer.isEmpty())
++        if ((mode == AnnouncementSettings.Mode.ALWAYS || mode == AnnouncementSettings.Mode.FIRST_JOIN && firstJoin.get())
+                 && !player.getCommandTags().contains(HearingAccess.DISMISSED)) {
+             HearingAccess.of(player).welcome(player);
+         }
+--- a/src/main/resources/fabric.mod.json
++++ b/src/main/resources/fabric.mod.json
+@@ -1,7 +1,7 @@
+ {
+   "schemaVersion": 1,
+   "id": "kqc",
+-  "version": "1.7.45+1.21.4",
++  "version": "1.7.45+1.21.1",
+   "name": "Killer Queen Creeper",
+   "description": "Creepers leave a timed mark that milk can disarm.",
+   "environment": "server",
+@@ -10,7 +10,7 @@
+   ],
+   "depends": {
+     "fabricloader": ">=0.16.14",
+-    "minecraft": "1.21.4",
++    "minecraft": "1.21.1",
+     "java": ">=21"
+   },
+   "authors": [

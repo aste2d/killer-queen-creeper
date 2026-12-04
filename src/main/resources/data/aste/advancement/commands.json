@@ -1,0 +1,47 @@
+{
+  "parent": "aste:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:command_block"
+    },
+    "title": "Commands",
+    "description": {
+      "text": "",
+      "extra": [
+        {
+          "text": "/aste",
+          "color": "aqua"
+        },
+        {
+          "text": "\n  Show announcement",
+          "color": "gray"
+        },
+        {
+          "text": "\n/aste settings",
+          "color": "aqua"
+        },
+        {
+          "text": "\n  All settings",
+          "color": "gray"
+        },
+        {
+          "text": "\n/aste accessibility",
+          "color": "aqua"
+        },
+        {
+          "text": "\n  Toggle Accessibility",
+          "color": "gray"
+        }
+      ]
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

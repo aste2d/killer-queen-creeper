@@ -1,0 +1,19 @@
+{
+  "parent": "aste:loaded/killer_queen_creeper",
+  "display": {
+    "icon": {
+      "id": "minecraft:milk_bucket"
+    },
+    "title": "Milk the Mark Away",
+    "description": "After a creeper marks you, drink a bucket of milk to clear the mark.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

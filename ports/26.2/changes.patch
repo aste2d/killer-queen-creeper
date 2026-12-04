@@ -1,0 +1,81 @@
+--- a/build.gradle
++++ b/build.gradle
+@@ -1,10 +1,10 @@
+ plugins { id 'net.fabricmc.fabric-loom' version '1.19.7' }
+-version = '1.7.45+26.1.2'
++version = '1.7.45+26.2'
+ group = 'uk.aste'
+ dependencies {
+-    minecraft 'com.mojang:minecraft:26.1.2'
++    minecraft 'com.mojang:minecraft:26.2'
+     implementation 'net.fabricmc:fabric-loader:0.20.1'
+-    include implementation('net.fabricmc.fabric-api:fabric-api-base:2.0.3+ece063234c')
+-    include implementation('net.fabricmc.fabric-api:fabric-resource-loader-v1:2.0.10+7c44c7324c')
++    include implementation('net.fabricmc.fabric-api:fabric-api-base:2.0.4+ece063239e')
++    include implementation('net.fabricmc.fabric-api:fabric-resource-loader-v1:2.0.13+9edec1269e')
+ }
+ java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+--- a/src/main/java/uk/aste/kqc/ChargedMark.java
++++ b/src/main/java/uk/aste/kqc/ChargedMark.java
+@@ -13,7 +13,7 @@
+     private ChargedMark() {}
+ 
+     public static void strike(ServerLevel world, LivingEntity target) {
+-        var bolt = new LightningBolt(EntityType.LIGHTNING_BOLT, world);
++        var bolt = new LightningBolt(net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT, world);
+         bolt.snapTo(target.position());
+         world.addFreshEntity(bolt);
+     }
+--- a/src/main/java/uk/aste/kqc/MarkDetonation.java
++++ b/src/main/java/uk/aste/kqc/MarkDetonation.java
+@@ -71,7 +71,7 @@
+                 double radius = charged ? 8 : 5;
+                 double distance = Math.min(radius, Math.sqrt(target.distanceToSqr(origin)));
+                 target.knockback(0.25 + 0.65 * (1 - distance / radius),
+-                    pushFrom.x - target.getX(), pushFrom.z - target.getZ());
++                    pushFrom.x - target.getX(), pushFrom.z - target.getZ(), preview.getDamageSource(), 0F);
+                 target.needsSync = true;
+             }
+             if (++count == rule.limit()) break;
+--- a/src/main/java/uk/aste/kqc/mixin/CreeperMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/CreeperMixin.java
+@@ -69,7 +69,7 @@
+             if (world.clip(new ClipContext(origin, target.getEyePosition(), ClipContext.Block.COLLIDER,
+                     ClipContext.Fluid.NONE, creeper)).getType() != HitResult.Type.MISS) continue;
+             target.knockback(0.25 + 0.65 * (1 - distance / radius),
+-                creeper.getX() - target.getX(), creeper.getZ() - target.getZ());
++                creeper.getX() - target.getX(), creeper.getZ() - target.getZ(), original.getDamageSource(), 0F);
+             target.needsSync = true;
+             float damage = 0;
+             if (power > 0 && distance <= 2 * power) {
+--- a/src/main/resources/data/aste/advancement/kqc/natural_enemy.json
++++ b/src/main/resources/data/aste/advancement/kqc/natural_enemy.json
+@@ -20,7 +20,7 @@
+             "condition": "minecraft:entity_properties",
+             "entity": "this",
+             "predicate": {
+-              "type": "minecraft:cat"
++              "minecraft:entity_type": "minecraft:cat"
+             }
+           }
+         ]
+--- a/src/main/resources/fabric.mod.json
++++ b/src/main/resources/fabric.mod.json
+@@ -1,7 +1,7 @@
+ {
+   "schemaVersion": 1,
+   "id": "kqc",
+-  "version": "1.7.45+26.1.2",
++  "version": "1.7.45+26.2",
+   "name": "Killer Queen Creeper",
+   "description": "Creepers leave a timed mark that milk can disarm.",
+   "environment": "server",
+@@ -10,7 +10,7 @@
+   ],
+   "depends": {
+     "fabricloader": ">=0.19.5",
+-    "minecraft": "26.1.2",
++    "minecraft": "26.2",
+     "java": ">=25"
+   },
+   "authors": [
