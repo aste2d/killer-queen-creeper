@@ -48,6 +48,15 @@ Planned future option: **Baby Creeper**.
   <a href="docs/media/after-the-blast.webp"><img src="docs/media/after-the-blast.webp" alt="The sheep at the edge of the crater where the cake stood" width="49%"></a>
 </p>
 
+### Chain reaction
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/chain-triptych.webp">
+  <img src="docs/media/chain-relay.gif" alt="The blast moves left to right through pink, blue, and yellow sheep." width="100%">
+</picture>
+
+Filmed with explosion chains on, one target per blast, and a two-second mark. Chain reactions are off by default.
+
 ### Quick Setup & Accessibility
 
 Drop the JAR into a **Fabric** or **Quilt** server's `mods/` folder and restart. Vanilla Java clients can join directly with no client mod or resource pack needed.

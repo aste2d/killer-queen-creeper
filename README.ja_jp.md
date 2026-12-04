@@ -48,6 +48,15 @@
   <a href="docs/media/after-the-blast.webp"><img src="docs/media/after-the-blast.webp" alt="ケーキがあった場所に穴が開き、羊がその縁に立っている" width="49%"></a>
 </p>
 
+### 連鎖反応
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/chain-triptych.webp">
+  <img src="docs/media/chain-relay.gif" alt="ピンク、水色、黄色の羊へ順にマークが移り、足場が左から爆発していく。" width="100%">
+</picture>
+
+撮影時は爆発の連鎖反応を有効にし、1回につき1体、マークの持続時間は2秒に設定しています。連鎖反応は初期設定では無効です。
+
 ### かんたん導入とアクセシビリティ
 
 対応バージョンの JAR を **Fabric** または **Quilt** サーバーの `mods/` フォルダに入れて再起動するだけです。クライアントは完全バニラのままで参加でき、リソースパックも不要です。

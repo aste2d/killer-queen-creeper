@@ -46,6 +46,15 @@
   <a href="docs/media/after-the-blast.webp"><img src="docs/media/after-the-blast.webp" alt="蛋糕桌原本的位置成了一個坑，綿羊站在坑邊" width="49%"></a>
 </p>
 
+### 連環爆炸
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/chain-triptych.webp">
+  <img src="docs/media/chain-relay.gif" alt="粉紅羊、藍羊、黃羊依序接到印記，腳下的平台從左到右炸開。" width="100%">
+</picture>
+
+拍攝設定：開啟爆炸鏈式反應，每次只傳給一個目標，印記持續 2 秒。鏈式反應預設關閉。
+
 ### 安裝與聽力無障礙
 
 下載和遊戲版本對應的 JAR，放進 **Fabric** 或 **Quilt** 伺服器的 `mods/` 資料夾，重啓伺服器就行。玩家用原版用戶端就能進服，無需另裝模組或資源包。

@@ -46,6 +46,15 @@
   <a href="docs/media/after-the-blast.webp"><img src="docs/media/after-the-blast.webp" alt="蛋糕桌原来的位置成了坑，绵羊站在坑边" width="49%"></a>
 </p>
 
+### 连环爆炸
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/chain-triptych.webp">
+  <img src="docs/media/chain-relay.gif" alt="粉羊、蓝羊、黄羊依次接到印记，脚下的平台从左到右炸开。" width="100%">
+</picture>
+
+拍摄设置：开启爆炸链式反应，每次只传一个目标，印记时长 2 秒。链式反应默认关闭。
+
 ### 安装与听力无障碍
 
 下载和游戏版本对应的 JAR，放进 **Fabric** 或 **Quilt** 服务器的 `mods/` 文件夹，重启服务器就行。玩家用原版客户端就能进服，无需另装模组或资源包。
