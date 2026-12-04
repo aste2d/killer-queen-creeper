@@ -4,7 +4,7 @@
 
 *苦力怕至，闻声而回顾，犹有十五秒可图自救。其时之长短，亦可自定。*
 
-[English](README.md) · [简体中文](README.zh_cn.md) · [繁體中文](README.zh_tw.md) · [日本语](README.ja_jp.md)
+[English](README.md) · [简体中文](README.zh_cn.md) · [繁體中文](README.zh_tw.md) · [日本語](README.ja_jp.md)
 
 </div>
 
