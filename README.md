@@ -6,7 +6,14 @@
 
 [English](README.md) · [简体中文](README.zh_cn.md) · [繁體中文](README.zh_tw.md) · [日本語](README.ja_jp.md)
 
+<a href="https://modrinth.com/mod/killer-queen"><img src="https://img.shields.io/badge/Download_on-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Download on Modrinth"></a>
+
 </div>
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/sunset-picnic.webp">
+  <img src="docs/media/picnic.gif" alt="A creeper marks a pink sheep. The sheep hops over to the cake before the second explosion leaves a crater." width="100%">
+</picture>
 
 Remember the Creeper that sneaks up behind you and blows up before you can react? This mod reworks Creeper behavior with deep customization to fix three things:
 
@@ -33,6 +40,13 @@ Want to tune the challenge? OPs can turn on extra options in `/aste settings` (c
 - More options, including restoring initial blast damage and tuning server announcements
 
 Planned future option: **Baby Creeper**.
+
+<p align="center">
+  <a href="docs/media/sunset-picnic.webp"><img src="docs/media/sunset-picnic.webp" alt="A charged creeper and a pink sheep at a sunset picnic" width="49%"></a>
+  <a href="docs/media/charged-strike.webp"><img src="docs/media/charged-strike.webp" alt="Lightning strikes the sheep while the cake is still standing" width="49%"></a><br>
+  <a href="docs/media/waters-edge.webp"><img src="docs/media/waters-edge.webp" alt="A sheep with a charged mark standing in water beside a dock" width="49%"></a>
+  <a href="docs/media/after-the-blast.webp"><img src="docs/media/after-the-blast.webp" alt="The sheep at the edge of the crater where the cake stood" width="49%"></a>
+</p>
 
 ### Quick Setup & Accessibility
 

@@ -4,7 +4,14 @@
 
 [English](README.md) · [简体中文](README.zh_cn.md) · [繁體中文](README.zh_tw.md) · [日本語](README.ja_jp.md)
 
+<a href="https://modrinth.com/mod/killer-queen"><img src="https://img.shields.io/badge/Download_on-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Download on Modrinth"></a>
+
 </div>
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/sunset-picnic.webp">
+  <img src="docs/media/picnic.gif" alt="苦力怕炸开后，粉色绵羊跳到蛋糕旁。过了一会儿，第二次爆炸在蛋糕的位置留下一个坑。" width="100%">
+</picture>
 
 还记得那个突然在你背后爆炸的苦力怕吗？这个模组重做了苦力怕的行为，并提供高度自定义的设置，可以解决以下问题：
 
@@ -31,6 +38,13 @@
 - more
 
 未来可能加入的自定义功能：baby creeper
+
+<p align="center">
+  <a href="docs/media/sunset-picnic.webp"><img src="docs/media/sunset-picnic.webp" alt="夕阳下，高压苦力怕和粉色绵羊站在蛋糕桌旁" width="49%"></a>
+  <a href="docs/media/charged-strike.webp"><img src="docs/media/charged-strike.webp" alt="雷击中绵羊时，身后的蛋糕桌还在" width="49%"></a><br>
+  <a href="docs/media/waters-edge.webp"><img src="docs/media/waters-edge.webp" alt="带着高压印记的绵羊站在码头边的水里" width="49%"></a>
+  <a href="docs/media/after-the-blast.webp"><img src="docs/media/after-the-blast.webp" alt="蛋糕桌原来的位置成了坑，绵羊站在坑边" width="49%"></a>
+</p>
 
 ### 安装与听力无障碍
 

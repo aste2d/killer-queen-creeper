@@ -6,7 +6,14 @@
 
 [English](README.md) · [简体中文](README.zh_cn.md) · [繁體中文](README.zh_tw.md) · [日本語](README.ja_jp.md)
 
+<a href="https://modrinth.com/mod/killer-queen"><img src="https://img.shields.io/badge/Download_on-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Download on Modrinth"></a>
+
 </div>
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/sunset-picnic.webp">
+  <img src="docs/media/picnic.gif" alt="クリーパーが爆発したあと、ピンクの羊がケーキのそばへ跳んでいく。少し遅れてそこで爆発が起こり、穴が残る。" width="100%">
+</picture>
 
 背後から急に爆発して、反応する暇もないまま終わってしまうクリーパーを覚えていますか？このMODはクリーパーの挙動を作り直し、細かいカスタマイズにも対応することで、次の3つの課題を解決します。
 
@@ -33,6 +40,13 @@
 - その他の設定（初爆ダメージの有効化や参加時アナウンスの変更など）
 
 今後追加予定のカスタム機能：**ベビー・クリーパー（Baby Creeper）**。
+
+<p align="center">
+  <a href="docs/media/sunset-picnic.webp"><img src="docs/media/sunset-picnic.webp" alt="夕暮れのケーキを囲む帯電クリーパーとピンクの羊" width="49%"></a>
+  <a href="docs/media/charged-strike.webp"><img src="docs/media/charged-strike.webp" alt="羊に雷が落ちても、後ろのケーキはまだ無事" width="49%"></a><br>
+  <a href="docs/media/waters-edge.webp"><img src="docs/media/waters-edge.webp" alt="帯電マークの付いた羊が桟橋のそばで水に浸かっている" width="49%"></a>
+  <a href="docs/media/after-the-blast.webp"><img src="docs/media/after-the-blast.webp" alt="ケーキがあった場所に穴が開き、羊がその縁に立っている" width="49%"></a>
+</p>
 
 ### かんたん導入とアクセシビリティ
 
