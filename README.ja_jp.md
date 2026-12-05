@@ -4,6 +4,13 @@
 
 <a href="https://modrinth.com/mod/killer-queen"><img src="https://img.shields.io/badge/Download_on-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Download on Modrinth"></a>
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/cover-still.webp">
+  <img src="docs/media/cover.webp" alt="クリーパーの不意打ちと水中への退避" width="100%">
+</picture>
+
+印の時間を 3 秒に設定した演出映像。登場人物には OhNyo のスキンを使用。 [音声付き動画](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/cover.mp4)
+
 **Killer Queen Creeper（KQC）**は、クリーパーの爆発を変更するサーバー側MODである。初期設定のKiller Queenモードでは、クリーパーの爆発が周囲の対象をノックバックさせ、時間制限付きのマークを付与する。15秒後、マークは所持者の現在位置で起爆する。ミルクはマークを解除し、水は所持者が受ける起爆ダメージを軽減する。ネコとヤマネコはマークを受けない。
 
 | 項目 | 内容 |
@@ -113,48 +120,26 @@ Killer Queenモードでは、最初の爆発でノックバックとマーク�
 
 ## ギャラリー
 
-湖畔のトウヒの橋で、BSL シェーダーを使用して撮影。ヒツジの AI・体力・被ダメージは通常のままで、カメラが動きを滑らかに追従する。動画は約 57 fps、埋め込みアニメーションは 50 fps。雨は表示されるが、天候の音は無効にしている。
+スクリーンショットは現在の緑の花火と足元の印を示す。上のカバー映像では印の時間を 3 秒に設定している。下の連鎖反応の映像は、以前のバージョンの視覚効果を使用している。
 
 | | |
 | --- | --- |
 | ![クリーパーの位置に出る緑の花火](docs/media/creeper-mark-firework.webp)<br>**クリーパーの位置に出る緑の花火** | ![足元で点滅する印](docs/media/mark-foot-ring.webp)<br>**足元で点滅する印** |
 | ![爆発前の帯電クリーパー](docs/media/charged-creeper-aura.webp)<br>**爆発前の帯電クリーパー** | ![ヒツジ間での印の伝播](docs/media/mark-propagation.webp)<br>**ヒツジ間での印の伝播** |
 
-### ノックバックと遅延爆発
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/mark-foot-ring.webp">
-  <img src="docs/media/marked-sheep.webp" alt="ノックバックと遅延爆発" width="100%">
-</picture>
-
-最初の爆発はヒツジをノックバックさせ、直接の爆発ダメージは与えない。足元の緑の点がカウントダウンに合わせて点滅し、既定値の 15 秒後に印が起爆する。
-
-[音声付き動画](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/marked-sheep.mp4)
-
-### 爆発の連鎖反応
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/mark-propagation.webp">
-  <img src="docs/media/explosion-chain-reaction.webp" alt="爆発の連鎖反応" width="100%">
-</picture>
-
-印はピンクのヒツジから水色、黄色のヒツジへ伝播する。この実演では爆発の連鎖反応を有効にし、印の時間を 3 秒、爆発ごとの伝播先を 1 体に設定している。伝播に成功しても起爆は省略しない。
-
-[音声付き動画](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/explosion-chain-reaction.mp4)
-
-### 帯電クリーパーと落雷
+### 帯電クリーパーの連鎖反応
 
 <details>
 <summary>アニメーション — 閃光を含む</summary>
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/charged-creeper-aura.webp">
-  <img src="docs/media/charged-creeper.webp" alt="帯電クリーパーと落雷" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/charged-chain-still.webp">
+  <img src="docs/media/charged-chain-reaction.webp" alt="帯電クリーパーの連鎖反応" width="100%">
 </picture>
 
-青いオーラが帯電状態を示す。落雷は爆発の被弾者に発生し、緑の花火はクリーパーの位置に表示される。この動画の印は 5 秒で、落雷の設定はいずれも「周囲の被弾者のみ」のままである。
+帯電クリーパーを起点に、印がピンク、水色、黄色のヒツジへ順番に伝播する。この実演では爆発の連鎖反応を有効にし、印の時間を 2 秒、爆発ごとの伝播先を 1 体に設定している。伝播に成功しても起爆は省略しない。落雷の設定は両方とも「周囲の被弾者のみ」。連鎖反応は既定では無効。
 
-[音声付き動画](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/charged-creeper.mp4)
+[動画](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/charged-chain-reaction.mp4)
 
 </details>
 

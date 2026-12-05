@@ -4,6 +4,13 @@
 
 <a href="https://modrinth.com/mod/killer-queen"><img src="https://img.shields.io/badge/Download_on-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Download on Modrinth"></a>
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/cover-still.webp">
+  <img src="docs/media/cover.webp" alt="苦力怕偷襲與入水躲避" width="100%">
+</picture>
+
+使用 3 秒印記錄製的情境示範，角色使用 OhNyo 的外觀。 [含音效的錄影](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/cover.mp4)
+
 **殺手皇后苦力怕（Killer Queen Creeper，簡稱 KQC）**是一個修改苦力怕爆炸行為的服務端模組。在預設的殺手皇后模式下，苦力怕爆炸會擊退附近目標並施加延時印記。15 秒後，印記在攜帶者所在位置引爆。牛奶可以解除印記，水可以降低攜帶者受到的引爆傷害，貓和豹貓免疫印記。
 
 | 屬性 | 內容 |
@@ -113,48 +120,26 @@
 
 ## 相簿
 
-在湖畔杉木橋上使用 BSL 光影錄製。綿羊保留正常 AI、生命值與傷害，鏡頭平滑跟隨其移動。錄影約為 57 fps，內嵌動畫為 50 fps。畫面保留雨天效果，天氣音效已關閉。
+截圖展示目前版本的綠色煙火和腳底光環。上方封面使用 3 秒印記，下方連鎖反應錄影採用模組較早版本的視覺效果。
 
 | | |
 | --- | --- |
 | ![苦力怕位置的綠色煙火](docs/media/creeper-mark-firework.webp)<br>**苦力怕位置的綠色煙火** | ![腳底閃爍的印記](docs/media/mark-foot-ring.webp)<br>**腳底閃爍的印記** |
 | ![引爆前的高壓苦力怕](docs/media/charged-creeper-aura.webp)<br>**引爆前的高壓苦力怕** | ![綿羊之間的印記傳播](docs/media/mark-propagation.webp)<br>**綿羊之間的印記傳播** |
 
-### 擊退與延時引爆
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/mark-foot-ring.webp">
-  <img src="docs/media/marked-sheep.webp" alt="擊退與延時引爆" width="100%">
-</picture>
-
-苦力怕首次爆炸將綿羊擊退，不造成直接爆炸傷害。稀疏的綠色腳環隨倒數閃爍，印記在預設的 15 秒後引爆。
-
-[含音效的錄影](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/marked-sheep.mp4)
-
-### 爆炸鏈式反應
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/mark-propagation.webp">
-  <img src="docs/media/explosion-chain-reaction.webp" alt="爆炸鏈式反應" width="100%">
-</picture>
-
-印記從粉色綿羊傳給藍色綿羊，再傳給黃色綿羊。本段開啟爆炸鏈式反應，將印記時長設為 3 秒，每次爆炸最多傳播給一個目標。成功傳播後仍然引爆。
-
-[含音效的錄影](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/explosion-chain-reaction.mp4)
-
-### 高壓苦力怕與落雷
+### 高壓苦力怕連鎖反應
 
 <details>
 <summary>動畫示範——包含閃電閃光</summary>
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/charged-creeper-aura.webp">
-  <img src="docs/media/charged-creeper.webp" alt="高壓苦力怕與落雷" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/charged-chain-still.webp">
+  <img src="docs/media/charged-chain-reaction.webp" alt="高壓苦力怕連鎖反應" width="100%">
 </picture>
 
-藍色電弧顯示苦力怕處於高壓狀態。閃電擊中爆炸受擊者，綠色煙火則出現在苦力怕的位置。本段印記時長為 5 秒，兩項落雷設定均保持「僅周圍受擊者」。
+高壓苦力怕觸發連鎖反應，印記依序在粉色、藍色和黃色綿羊之間傳播。示範開啟爆炸連鎖反應，將印記時間設為 2 秒，每次爆炸最多傳播給一個目標；傳播成功後仍然引爆。兩項落雷設定均為「僅周圍受擊者」。連鎖反應預設關閉。
 
-[含音效的錄影](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/charged-creeper.mp4)
+[錄影](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/charged-chain-reaction.mp4)
 
 </details>
 

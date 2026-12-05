@@ -4,6 +4,13 @@
 
 <a href="https://modrinth.com/mod/killer-queen"><img src="https://img.shields.io/badge/Download_on-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Download on Modrinth"></a>
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/cover-still.webp">
+  <img src="docs/media/cover.webp" alt="Creeper ambush and escape into water" width="100%">
+</picture>
+
+Staged demonstration with a three-second mark. The actor uses OhNyo’s skin. [Video with sound](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/cover.mp4)
+
 **Killer Queen Creeper (KQC)** is a server-side mod that changes creeper explosions. In the default Killer Queen mode, a creeper knocks nearby targets back and applies a timed mark. After 15 seconds, the mark detonates at its carrier’s position. Milk removes the mark, water reduces the carrier’s detonation damage, and cats and ocelots are immune to marks.
 
 | Property | Value |
@@ -113,48 +120,26 @@ The golden-carrot `aste` advancement tab contains the mod entry and command refe
 
 ## Gallery
 
-Captured in Minecraft with BSL shaders on a lakeside spruce bridge. The sheep retain normal AI, health, and damage. The camera follows their movement smoothly. Recordings are approximately 57 fps; embedded animations are 50 fps. Rain is visible, but weather audio is muted.
+Screenshots show the current green firework and foot-ring cues. The cover above uses a three-second mark. The chain-reaction recording below shows an earlier visual version of the mod.
 
 | | |
 | --- | --- |
 | ![Green firework at the creeper](docs/media/creeper-mark-firework.webp)<br>**Green firework at the creeper** | ![Flashing mark at the feet](docs/media/mark-foot-ring.webp)<br>**Flashing mark at the feet** |
 | ![Charged creeper before detonation](docs/media/charged-creeper-aura.webp)<br>**Charged creeper before detonation** | ![Mark propagation between sheep](docs/media/mark-propagation.webp)<br>**Mark propagation between sheep** |
 
-### Knockback and delayed detonation
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/mark-foot-ring.webp">
-  <img src="docs/media/marked-sheep.webp" alt="Knockback and delayed detonation" width="100%">
-</picture>
-
-The initial blast knocks the sheep back without direct explosion damage. A sparse green ring flashes with the countdown, and the mark detonates after the default 15 seconds.
-
-[Video with sound](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/marked-sheep.mp4)
-
-### Explosion chain reaction
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/mark-propagation.webp">
-  <img src="docs/media/explosion-chain-reaction.webp" alt="Explosion chain reaction" width="100%">
-</picture>
-
-The mark spreads from the pink sheep to the blue sheep and then to the yellow sheep. This demonstration enables explosion chain reactions, uses three-second marks, and limits propagation to one target per explosion. Detonation is not skipped when a mark spreads.
-
-[Video with sound](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/explosion-chain-reaction.mp4)
-
-### Charged creeper and lightning
+### Charged creeper chain reaction
 
 <details>
 <summary>Animation — contains flashing lightning</summary>
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/charged-creeper-aura.webp">
-  <img src="docs/media/charged-creeper.webp" alt="Charged creeper and lightning" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/charged-chain-still.webp">
+  <img src="docs/media/charged-chain-reaction.webp" alt="Charged creeper chain reaction" width="100%">
 </picture>
 
-The blue aura identifies the charged creeper. Lightning strikes the blast target, while the green firework appears at the creeper’s position. This recording uses a five-second mark; both lightning settings remain at Blast targets only.
+A charged creeper starts a chain reaction through the pink, blue, and yellow sheep. Explosion chain reactions are enabled, with two-second marks and one propagation target per explosion. Successful propagation does not skip detonation. Both lightning settings use Blast targets only. Chain reactions are disabled by default.
 
-[Video with sound](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/charged-creeper.mp4)
+[Video](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/charged-chain-reaction.mp4)
 
 </details>
 
