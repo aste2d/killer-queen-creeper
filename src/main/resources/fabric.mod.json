@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "kqc",
-  "version": "1.7.45+1.21.4",
+  "version": "1.7.46+1.21.4",
   "name": "Killer Queen Creeper",
   "description": "Creepers leave a timed mark that milk can disarm.",
   "environment": "server",

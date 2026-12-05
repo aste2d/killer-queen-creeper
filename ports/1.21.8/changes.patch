@@ -2,8 +2,8 @@
 +++ b/build.gradle
 @@ -1,11 +1,11 @@
  plugins { id 'fabric-loom' version '1.11.8' }
--version = '1.7.45+1.21.7'
-+version = '1.7.45+1.21.8'
+-version = '1.7.46+1.21.7'
++version = '1.7.46+1.21.8'
  group = 'uk.aste'
  dependencies {
 -    include modImplementation("net.fabricmc.fabric-api:fabric-api-base:0.4.64+9ec45cd86c")
@@ -23,8 +23,8 @@
  {
    "schemaVersion": 1,
    "id": "kqc",
--  "version": "1.7.45+1.21.7",
-+  "version": "1.7.45+1.21.8",
+-  "version": "1.7.46+1.21.7",
++  "version": "1.7.46+1.21.8",
    "name": "Killer Queen Creeper",
    "description": "Creepers leave a timed mark that milk can disarm.",
    "environment": "server",

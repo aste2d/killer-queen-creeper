@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.entity.boss.BossBar;
 import net.minecraft.entity.boss.ServerBossBar;
 import net.minecraft.text.Text;
-import net.minecraft.particle.DustParticleEffect;
 import uk.aste.kqc.HearingAccess;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.*;
@@ -75,8 +74,6 @@ abstract class LivingEntityMixin implements KillerQueen {
     }
 
     @Unique private ServerBossBar kqc$bar;
-    @Unique private static final DustParticleEffect KQC_GREEN = new DustParticleEffect(0x75D946, 0.78F);
-    @Unique private static final DustParticleEffect KQC_LIME = new DustParticleEffect(0xB6F46C, 0.63F);
 
     @Unique private void kqc$updateBar() {
         if (!(kqc$entity() instanceof ServerPlayerEntity player)) return;
@@ -100,31 +97,8 @@ abstract class LivingEntityMixin implements KillerQueen {
         }
     }
 
-    @Unique private void kqc$flakes(ServerWorld world, int count) {
-        LivingEntity e = kqc$entity();
-        // Force only this gameplay cue and keep its audience within the vanilla particle radius.
-        var viewers = world.getPlayers(viewer -> viewer.squaredDistanceTo(e) <= 32 * 32);
-        if (viewers.isEmpty()) return;
-        for (int i = 0; i < count; i++) {
-            double angle = world.random.nextDouble() * Math.PI * 2;
-            double radius = e.getWidth() * 0.55;
-            double dx = Math.cos(angle);
-            double dz = Math.sin(angle);
-            double y = e.getBodyY(0.3 + world.random.nextDouble() * 0.4);
-            for (var viewer : viewers) {
-                world.spawnParticles(viewer, i % 2 == 0 ? KQC_GREEN : KQC_LIME, true, false,
-                    e.getX() + radius * dx, y, e.getZ() + radius * dz, 0, 0.12 * dx, -1, 0.12 * dz, 0.16);
-            }
-        }
-        if (e instanceof ServerPlayerEntity player) {
-            // Body-level flakes are usually below the first-person camera.
-            Vec3d front = player.getRotationVec(1.0F);
-            Vec3d side = Vec3d.fromPolar(0, player.getYaw() + 90);
-            Vec3d down = front.crossProduct(side);
-            double offset = world.random.nextBoolean() ? 0.34 : -0.34;
-            Vec3d cue = player.getEyePos().add(front.multiply(0.95)).add(side.multiply(offset)).add(down.multiply(0.18));
-            world.spawnParticles(player, KQC_GREEN, true, false, cue.x, cue.y, cue.z, 0, 0, -1, 0, 0.12);
-        }
+    @Unique private void kqc$pulse(ServerWorld world) {
+        uk.aste.kqc.MarkPulse.show(world, kqc$entity());
     }
 
     @Override public int kqc$remainingTicks() { return kqc$ticks; }
@@ -169,14 +143,13 @@ abstract class LivingEntityMixin implements KillerQueen {
             return;
         }
         kqc$updateBar();
-        if (kqc$ticks % 8 == 0) kqc$flakes(world, 2);
         if (kqc$electrified && kqc$ticks % 4 == 0) ChargedMark.showAura(world, carrier, kqc$ticks);
         int interval = kqc$ticks > 120 ? 40 : kqc$ticks > 80 ? 20 : kqc$ticks > 40 ? 10 : kqc$ticks > 12 ? 5 : 3;
         if (kqc$ticks % interval == 0) kqc$beep(world);
     }
 
     @Unique private void kqc$beep(ServerWorld world) {
-        kqc$flakes(world, 6);
+        kqc$pulse(world);
         world.playSound(null, kqc$entity().getBlockPos(), SoundEvents.BLOCK_NOTE_BLOCK_HAT.value(),
             SoundCategory.HOSTILE, 0.8F, 1F + (1F - kqc$markProgress()) * (5F / 6F));
     }

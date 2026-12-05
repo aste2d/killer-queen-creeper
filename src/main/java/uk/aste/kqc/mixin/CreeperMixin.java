@@ -46,7 +46,7 @@ abstract class CreeperMixin {
         if (!settings.creeperExplosion()) {
             world.playSound(null, creeper.getBlockPos(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(),
                 SoundCategory.HOSTILE, 1.0F, 1.35F);
-            world.spawnParticles(ParticleTypes.POOF, origin.x, origin.y, origin.z, 32, 0.65, 0.45, 0.65, 0.12);
+            world.spawnParticles(ParticleTypes.POOF, origin.x, origin.y, origin.z, 8, 0.35, 0.25, 0.35, 0.06);
             creeper.emitGameEvent(GameEvent.EXPLODE);
         }
         float power = Math.max(0, explosionRadius) * (creeper.isCharged() ? 2F : 1F);
@@ -87,6 +87,7 @@ abstract class CreeperMixin {
             world.createExplosion(creeper, null, uk.aste.kqc.InitialExplosionBehavior.INSTANCE, creeper.getPos(), power, false,
                 settings.griefing() ? net.minecraft.world.World.ExplosionSourceType.MOB : net.minecraft.world.World.ExplosionSourceType.NONE);
         }
+        if (marked > 0) uk.aste.kqc.MarkBurst.show(world, origin);
         creeper.discard();
     }
 }

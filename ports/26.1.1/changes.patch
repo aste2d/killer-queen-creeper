@@ -2,8 +2,8 @@
 +++ b/build.gradle
 @@ -1,10 +1,10 @@
  plugins { id 'net.fabricmc.fabric-loom' version '1.19.7' }
--version = '1.7.45+26.1'
-+version = '1.7.45+26.1.1'
+-version = '1.7.46+26.1'
++version = '1.7.46+26.1.1'
  group = 'uk.aste'
  dependencies {
 -    minecraft 'com.mojang:minecraft:26.1'
@@ -21,8 +21,8 @@
  {
    "schemaVersion": 1,
    "id": "kqc",
--  "version": "1.7.45+26.1",
-+  "version": "1.7.45+26.1.1",
+-  "version": "1.7.46+26.1",
++  "version": "1.7.46+26.1.1",
    "name": "Killer Queen Creeper",
    "description": "Creepers leave a timed mark that milk can disarm.",
    "environment": "server",

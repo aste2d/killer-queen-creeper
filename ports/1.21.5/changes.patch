@@ -2,9 +2,9 @@
 +++ b/build.gradle
 @@ -1,11 +1,11 @@
 -plugins { id 'fabric-loom' version '1.9.2' }
--version = '1.7.45+1.21.4'
+-version = '1.7.46+1.21.4'
 +plugins { id 'fabric-loom' version '1.10.5' }
-+version = '1.7.45+1.21.5'
++version = '1.7.46+1.21.5'
  group = 'uk.aste'
  dependencies {
 -    include modImplementation("net.fabricmc.fabric-api:fabric-api-base:0.4.54+b47eab6b04")
@@ -207,7 +207,7 @@
              if (mark.kqc$remainingTicks() > 0) {
 --- a/src/main/java/uk/aste/kqc/mixin/LivingEntityMixin.java
 +++ b/src/main/java/uk/aste/kqc/mixin/LivingEntityMixin.java
-@@ -216,21 +216,21 @@
+@@ -189,21 +189,21 @@
  
      @Inject(method = "readCustomDataFromNbt", at = @At("HEAD"))
      private void kqc$load(NbtCompound nbt, CallbackInfo ci) {
@@ -257,8 +257,8 @@
  {
    "schemaVersion": 1,
    "id": "kqc",
--  "version": "1.7.45+1.21.4",
-+  "version": "1.7.45+1.21.5",
+-  "version": "1.7.46+1.21.4",
++  "version": "1.7.46+1.21.5",
    "name": "Killer Queen Creeper",
    "description": "Creepers leave a timed mark that milk can disarm.",
    "environment": "server",

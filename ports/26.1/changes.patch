@@ -2,9 +2,9 @@
 +++ b/build.gradle
 @@ -1,11 +1,10 @@
 -plugins { id 'fabric-loom' version '1.14.10' }
--version = '1.7.45+1.21.11'
+-version = '1.7.46+1.21.11'
 +plugins { id 'net.fabricmc.fabric-loom' version '1.19.7' }
-+version = '1.7.45+26.1'
++version = '1.7.46+26.1'
  group = 'uk.aste'
  dependencies {
 -    include modImplementation("net.fabricmc.fabric-api:fabric-api-base:1.0.5+4ebb5c083e")
@@ -552,6 +552,64 @@
  
  public interface KillerQueen {
      void kqc$mark(boolean charged, float originalDamage);
+--- a/src/main/java/uk/aste/kqc/MarkBurst.java
++++ b/src/main/java/uk/aste/kqc/MarkBurst.java
+@@ -1,35 +1,35 @@
+ package uk.aste.kqc;
+ 
+-import net.minecraft.component.DataComponentTypes;
+-import net.minecraft.network.packet.s2c.play.*;
+-import net.minecraft.server.world.ServerWorld;
+-import net.minecraft.entity.projectile.FireworkRocketEntity;
+-import net.minecraft.item.ItemStack;
+-import net.minecraft.item.Items;
+-import net.minecraft.component.type.FireworkExplosionComponent;
+-import net.minecraft.component.type.FireworksComponent;
+-import net.minecraft.util.math.Vec3d;
++import net.minecraft.core.component.DataComponents;
++import net.minecraft.network.protocol.game.*;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.world.entity.projectile.FireworkRocketEntity;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.Items;
++import net.minecraft.world.item.component.FireworkExplosion;
++import net.minecraft.world.item.component.Fireworks;
++import net.minecraft.world.phys.Vec3;
+ import it.unimi.dsi.fastutil.ints.IntList;
+ import java.util.List;
+ 
+ /** A visual-only vanilla firework at a creeper that successfully applies a mark. */
+ public final class MarkBurst {
+-    public static void show(ServerWorld world, Vec3d origin) {
++    public static void show(ServerLevel world, Vec3 origin) {
+         var stack = new ItemStack(Items.FIREWORK_ROCKET);
+-        var explosion = new FireworkExplosionComponent(FireworkExplosionComponent.Type.SMALL_BALL,
++        var explosion = new FireworkExplosion(FireworkExplosion.Shape.SMALL_BALL,
+             IntList.of(0x10FF24), IntList.of(0x08AA18), false, false);
+-        stack.set(DataComponentTypes.FIREWORKS, new FireworksComponent(0, List.of(explosion)));
++        stack.set(DataComponents.FIREWORKS, new Fireworks(0, List.of(explosion)));
+         // Viewer-only entity: no server-side ticking, collision, or firework damage.
+         var effect = new FireworkRocketEntity(world, origin.x, origin.y, origin.z, stack);
+-        effect.setVelocity(Vec3d.ZERO);
++        effect.setDeltaMovement(Vec3.ZERO);
+         effect.setSilent(true);
+-        var spawn = new EntitySpawnS2CPacket(effect.getId(), effect.getUuid(),
+-            origin.x, origin.y, origin.z, 0, 0, effect.getType(), 0, Vec3d.ZERO, 0);
+-        var data = new EntityTrackerUpdateS2CPacket(effect.getId(), effect.getDataTracker().getChangedEntries());
+-        var burst = new EntityStatusS2CPacket(effect, (byte)17);
+-        var remove = new EntitiesDestroyS2CPacket(effect.getId());
+-        for (var viewer : world.getPlayers(player -> player.getEntityPos().squaredDistanceTo(origin) <= 48 * 48)) {
+-            viewer.networkHandler.sendPacket(new BundleS2CPacket(List.of(spawn, data, burst, remove)));
++        var spawn = new ClientboundAddEntityPacket(effect.getId(), effect.getUUID(),
++            origin.x, origin.y, origin.z, 0, 0, effect.getType(), 0, Vec3.ZERO, 0);
++        var data = new ClientboundSetEntityDataPacket(effect.getId(), effect.getEntityData().getNonDefaultValues());
++        var burst = new ClientboundEntityEventPacket(effect, (byte)17);
++        var remove = new ClientboundRemoveEntitiesPacket(effect.getId());
++        for (var viewer : world.getPlayers(player -> player.position().distanceToSqr(origin) <= 48 * 48)) {
++            viewer.connection.send(new ClientboundBundlePacket(List.of(spawn, data, burst, remove)));
+         }
+     }
+ }
 --- a/src/main/java/uk/aste/kqc/MarkDetonation.java
 +++ b/src/main/java/uk/aste/kqc/MarkDetonation.java
 @@ -2,25 +2,25 @@
@@ -717,6 +775,37 @@
          for (LivingEntity target : struck) ChargedMark.strike(world, target);
      }
  }
+--- a/src/main/java/uk/aste/kqc/MarkPulse.java
++++ b/src/main/java/uk/aste/kqc/MarkPulse.java
+@@ -1,19 +1,19 @@
+ package uk.aste.kqc;
+ 
+-import net.minecraft.particle.TrailParticleEffect;
+-import net.minecraft.server.world.ServerWorld;
+-import net.minecraft.entity.LivingEntity;
+-import net.minecraft.util.math.Vec3d;
++import net.minecraft.core.particles.TrailParticleOption;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.phys.Vec3;
+ 
+ /** One green dotted ring at the feet, synchronized with the countdown beep. */
+ public final class MarkPulse {
+-    public static void show(ServerWorld world, LivingEntity entity) {
+-        double radius = entity.getWidth() * 0.55 + 0.16;
+-        for (var viewer : world.getPlayers(p -> p.squaredDistanceTo(entity) <= 32 * 32)) {
++    public static void show(ServerLevel world, LivingEntity entity) {
++        double radius = entity.getBbWidth() * 0.55 + 0.16;
++        for (var viewer : world.getPlayers(p -> p.distanceToSqr(entity) <= 32 * 32)) {
+             for (int i = 0; i < 12; i++) {
+                 double angle = i * Math.PI * 2 / 12;
+-                Vec3d p = entity.getEntityPos().add(radius * Math.cos(angle), 0.06, radius * Math.sin(angle));
+-                world.spawnParticles(viewer, new TrailParticleEffect(p, 0x10FF24, 2),
++                Vec3 p = entity.position().add(radius * Math.cos(angle), 0.06, radius * Math.sin(angle));
++                world.sendParticles(viewer, new TrailParticleOption(p, 0x10FF24, 2),
+                     true, false, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+             }
+         }
 --- a/src/main/java/uk/aste/kqc/PackSetting.java
 +++ b/src/main/java/uk/aste/kqc/PackSetting.java
 @@ -7,15 +7,15 @@
@@ -1656,11 +1745,11 @@
          if (!settings.creeperExplosion()) {
 -            world.playSound(null, creeper.getBlockPos(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(),
 -                SoundCategory.HOSTILE, 1.0F, 1.35F);
--            world.spawnParticles(ParticleTypes.POOF, origin.x, origin.y, origin.z, 32, 0.65, 0.45, 0.65, 0.12);
+-            world.spawnParticles(ParticleTypes.POOF, origin.x, origin.y, origin.z, 8, 0.35, 0.25, 0.35, 0.06);
 -            creeper.emitGameEvent(GameEvent.EXPLODE);
 +            world.playSound(null, creeper.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(),
 +                SoundSource.HOSTILE, 1.0F, 1.35F);
-+            world.sendParticles(ParticleTypes.POOF, origin.x, origin.y, origin.z, 32, 0.65, 0.45, 0.65, 0.12);
++            world.sendParticles(ParticleTypes.POOF, origin.x, origin.y, origin.z, 8, 0.35, 0.25, 0.35, 0.06);
 +            creeper.gameEvent(GameEvent.EXPLODE);
          }
 -        float power = Math.max(0, explosionRadius) * (creeper.isCharged() ? 2F : 1F);
@@ -1721,11 +1810,11 @@
 +            world.explode(creeper, null, uk.aste.kqc.InitialExplosionBehavior.INSTANCE, creeper.position(), power, false,
 +                settings.griefing() ? net.minecraft.world.level.Level.ExplosionInteraction.MOB : net.minecraft.world.level.Level.ExplosionInteraction.NONE);
          }
+         if (marked > 0) uk.aste.kqc.MarkBurst.show(world, origin);
          creeper.discard();
-     }
 --- a/src/main/java/uk/aste/kqc/mixin/LivingEntityMixin.java
 +++ b/src/main/java/uk/aste/kqc/mixin/LivingEntityMixin.java
-@@ -2,25 +2,27 @@
+@@ -2,24 +2,26 @@
  
  import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
  import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -1734,7 +1823,6 @@
 +import net.minecraft.world.item.ItemStack;
 +import net.minecraft.world.item.Items;
 +import net.minecraft.world.level.Level;
-+import net.minecraft.core.particles.DustParticleOptions;
  import net.minecraft.nbt.*;
 -import net.minecraft.entity.LivingEntity;
 -import net.minecraft.entity.passive.CatEntity;
@@ -1750,7 +1838,6 @@
 -import net.minecraft.entity.boss.BossBar;
 -import net.minecraft.entity.boss.ServerBossBar;
 -import net.minecraft.text.Text;
--import net.minecraft.particle.DustParticleEffect;
  import uk.aste.kqc.HearingAccess;
 -import net.minecraft.server.network.ServerPlayerEntity;
 -import net.minecraft.sound.*;
@@ -1767,7 +1854,7 @@
  import org.spongepowered.asm.mixin.*;
  import org.spongepowered.asm.mixin.injection.*;
  import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-@@ -31,7 +33,7 @@
+@@ -30,7 +32,7 @@
  abstract class LivingEntityMixin implements KillerQueen {
      @Unique private long kqc$receivedTick = Long.MIN_VALUE;
      @Unique private long kqc$chainBlockedUntil;
@@ -1776,7 +1863,7 @@
      @Unique private int kqc$ticks;
      @Unique private int kqc$duration = 200;
      @Unique private boolean kqc$charged;
-@@ -41,7 +43,7 @@
+@@ -40,7 +42,7 @@
      @Unique private LivingEntity kqc$entity() { return (LivingEntity)(Object)this; }
  
      @Unique private boolean kqc$isImmune() {
@@ -1785,7 +1872,7 @@
      }
  
      @Override public void kqc$mark(boolean charged, float originalDamage) {
-@@ -63,67 +65,67 @@
+@@ -62,42 +64,42 @@
  
      @Unique private boolean kqc$applyMark(boolean charged, boolean electrified, float originalDamage) {
          if (kqc$ticks > 0 || kqc$isImmune()) return false;
@@ -1803,11 +1890,7 @@
      }
  
 -    @Unique private ServerBossBar kqc$bar;
--    @Unique private static final DustParticleEffect KQC_GREEN = new DustParticleEffect(0x75D946, 0.78F);
--    @Unique private static final DustParticleEffect KQC_LIME = new DustParticleEffect(0xB6F46C, 0.63F);
 +    @Unique private ServerBossEvent kqc$bar;
-+    @Unique private static final DustParticleOptions KQC_GREEN = new DustParticleOptions(0x75D946, 0.78F);
-+    @Unique private static final DustParticleOptions KQC_LIME = new DustParticleOptions(0xB6F46C, 0.63F);
  
      @Unique private void kqc$updateBar() {
 -        if (!(kqc$entity() instanceof ServerPlayerEntity player)) return;
@@ -1837,47 +1920,12 @@
          }
      }
  
--    @Unique private void kqc$flakes(ServerWorld world, int count) {
-+    @Unique private void kqc$flakes(ServerLevel world, int count) {
-         LivingEntity e = kqc$entity();
-         // Force only this gameplay cue and keep its audience within the vanilla particle radius.
--        var viewers = world.getPlayers(viewer -> viewer.squaredDistanceTo(e) <= 32 * 32);
-+        var viewers = world.getPlayers(viewer -> viewer.distanceToSqr(e) <= 32 * 32);
-         if (viewers.isEmpty()) return;
-         for (int i = 0; i < count; i++) {
--            double angle = world.random.nextDouble() * Math.PI * 2;
--            double radius = e.getWidth() * 0.55;
-+            double angle = world.getRandom().nextDouble() * Math.PI * 2;
-+            double radius = e.getBbWidth() * 0.55;
-             double dx = Math.cos(angle);
-             double dz = Math.sin(angle);
--            double y = e.getBodyY(0.3 + world.random.nextDouble() * 0.4);
-+            double y = e.getY(0.3 + world.getRandom().nextDouble() * 0.4);
-             for (var viewer : viewers) {
--                world.spawnParticles(viewer, i % 2 == 0 ? KQC_GREEN : KQC_LIME, true, false,
-+                world.sendParticles(viewer, i % 2 == 0 ? KQC_GREEN : KQC_LIME, true, false,
-                     e.getX() + radius * dx, y, e.getZ() + radius * dz, 0, 0.12 * dx, -1, 0.12 * dz, 0.16);
-             }
-         }
--        if (e instanceof ServerPlayerEntity player) {
-+        if (e instanceof ServerPlayer player) {
-             // Body-level flakes are usually below the first-person camera.
--            Vec3d front = player.getRotationVec(1.0F);
--            Vec3d side = Vec3d.fromPolar(0, player.getYaw() + 90);
--            Vec3d down = front.crossProduct(side);
--            double offset = world.random.nextBoolean() ? 0.34 : -0.34;
--            Vec3d cue = player.getEyePos().add(front.multiply(0.95)).add(side.multiply(offset)).add(down.multiply(0.18));
--            world.spawnParticles(player, KQC_GREEN, true, false, cue.x, cue.y, cue.z, 0, 0, -1, 0, 0.12);
-+            Vec3 front = player.getViewVector(1.0F);
-+            Vec3 side = Vec3.directionFromRotation(0, player.getYRot() + 90);
-+            Vec3 down = front.cross(side);
-+            double offset = world.getRandom().nextBoolean() ? 0.34 : -0.34;
-+            Vec3 cue = player.getEyePosition().add(front.scale(0.95)).add(side.scale(offset)).add(down.scale(0.18));
-+            world.sendParticles(player, KQC_GREEN, true, false, cue.x, cue.y, cue.z, 0, 0, -1, 0, 0.12);
-         }
+-    @Unique private void kqc$pulse(ServerWorld world) {
++    @Unique private void kqc$pulse(ServerLevel world) {
+         uk.aste.kqc.MarkPulse.show(world, kqc$entity());
      }
  
-@@ -133,12 +135,12 @@
+@@ -107,12 +109,12 @@
          return kqc$ticks / (float) kqc$duration;
      }
  
@@ -1895,7 +1943,7 @@
              HearingAccess.award(player, HearingAccess.MILK);
          }
          return result;
-@@ -156,9 +158,9 @@
+@@ -130,9 +132,9 @@
      private void kqc$tick(CallbackInfo ci) {
          if (kqc$ticks == 0) return;
          LivingEntity carrier = kqc$entity();
@@ -1907,13 +1955,13 @@
              kqc$disarm();
              return;
          }
-@@ -175,13 +177,13 @@
+@@ -148,13 +150,13 @@
          if (kqc$ticks % interval == 0) kqc$beep(world);
      }
  
 -    @Unique private void kqc$beep(ServerWorld world) {
 +    @Unique private void kqc$beep(ServerLevel world) {
-         kqc$flakes(world, 6);
+         kqc$pulse(world);
 -        world.playSound(null, kqc$entity().getBlockPos(), SoundEvents.BLOCK_NOTE_BLOCK_HAT.value(),
 -            SoundCategory.HOSTILE, 0.8F, 1F + (1F - kqc$markProgress()) * (5F / 6F));
 -    }
@@ -1927,7 +1975,7 @@
      private void kqc$clear(CallbackInfoReturnable<Boolean> result) {
          if (kqc$disarm()) result.setReturnValue(true);
      }
-@@ -202,8 +204,8 @@
+@@ -175,8 +177,8 @@
          kqc$originalDamage = damage;
      }
  
@@ -1938,7 +1986,7 @@
          if (kqc$chainBlockedUntil > kqc$now()) nbt.putLong("KqcChainBlockedUntil", kqc$chainBlockedUntil);
          if (kqc$ticks > 0) {
              nbt.putInt("KqcDuration", kqc$duration);
-@@ -214,21 +216,21 @@
+@@ -187,21 +189,21 @@
          }
      }
  
@@ -2125,8 +2173,8 @@
  {
    "schemaVersion": 1,
    "id": "kqc",
--  "version": "1.7.45+1.21.11",
-+  "version": "1.7.45+26.1",
+-  "version": "1.7.46+1.21.11",
++  "version": "1.7.46+26.1",
    "name": "Killer Queen Creeper",
    "description": "Creepers leave a timed mark that milk can disarm.",
    "environment": "server",

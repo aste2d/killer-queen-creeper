@@ -1,5 +1,5 @@
 plugins { id 'fabric-loom' version '1.9.2' }
-version = '1.7.45+1.21.4'
+version = '1.7.46+1.21.4'
 group = 'uk.aste'
 dependencies {
     include modImplementation("net.fabricmc.fabric-api:fabric-api-base:0.4.54+b47eab6b04")

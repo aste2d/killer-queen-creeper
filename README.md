@@ -1,149 +1,191 @@
-<div align="center">
-
 # Killer Queen Creeper
-
-*A server-side Creeper rework that turns sudden explosions into a 15-second countdown.*
 
 [English](README.md) · [简体中文](README.zh_cn.md) · [繁體中文](README.zh_tw.md) · [日本語](README.ja_jp.md)
 
 <a href="https://modrinth.com/mod/killer-queen"><img src="https://img.shields.io/badge/Download_on-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Download on Modrinth"></a>
 
-</div>
+**Killer Queen Creeper (KQC)** is a server-side mod that changes creeper explosions. In the default Killer Queen mode, a creeper knocks nearby targets back and applies a timed mark. After 15 seconds, the mark detonates at its carrier’s position. Milk removes the mark, water reduces the carrier’s detonation damage, and cats and ocelots are immune to marks.
+
+| Property | Value |
+| --- | --- |
+| Author | aste |
+| Edition | Minecraft Java Edition |
+| Mod loaders | Fabric, Quilt |
+| Installation | Dedicated server |
+| Client requirements | Vanilla clients supported, no resource pack required |
+| Interface languages | English, Simplified Chinese, Traditional Chinese, Japanese |
+| License | All Rights Reserved, with permission to redistribute in any modpack |
+
+## Behavior
+
+### Initial explosion and marks
+
+In Killer Queen mode, the initial explosion applies knockback and marks. Normal creepers check targets within 5 blocks, and charged creepers within 8 blocks. A block collision between the blast center and a target’s eyes prevents the mark from being applied. Survival and Adventure players and eligible living mobs can receive marks. Cats, ocelots, Creative players, and Spectator players are excluded from marking.
+
+The initial explosion deals no direct explosion damage and causes no block damage in this mode. Fall damage, fire, and lightning remain separate sources of damage. Cats and ocelots can still receive knockback and lightning damage.
+
+Each target has its own timer. Receiving another creeper hit while marked preserves the remaining duration, stored damage, and explosion power, while applying knockback again. A subsequent charged creeper hit adds electrical effects and enables the configured detonation lightning on the existing mark.
+
+### Detonation and damage
+
+When a mark is applied, the mod records the base damage calculated for the original explosion, including distance, exposure, and valid shield blocking. At detonation, this stored value is used for the carrier’s damage calculation. Damage reduction from armor and enchantments is evaluated at that time. Other entities receive explosion damage based on their distance and exposure to the detonation position.
+
+Normal marks have an explosion power of 3, and marks initially applied by charged creepers have a power of 6. Block destruction follows the mod’s block-damage setting and the vanilla mob-griefing game rule.
+
+### Removal and water
+
+Completing the consumption of a milk bucket removes an active mark. If the carrier is touching water when the mark detonates, its base explosion damage is halved and that explosion cannot destroy blocks. Entering water leaves the timer running. Lightning retains its vanilla effects.
+
+Marks are also removed on death, on switching to Creative or Spectator mode, and by clearing all status effects. Mark data and remaining ticks are saved with the entity. Player timers pause while offline and resume on login. Mob conversions inherit an active mark.
+
+### Particles, sounds, and hearing accessibility
+
+Marked entities display a sparse ring of 12 green points at their feet. The ring flashes with each countdown cue, rather than remaining visible continuously. On Minecraft 1.21.4 and later it uses full-bright vanilla trail particles, which are occluded by blocks. The 1.21.1 build uses green dust in the same ring layout; its appearance depends on lighting. Electrified marks retain blue particles and electric sparks. When a creeper successfully applies at least one new mark, one green small-ball firework appears at the creeper’s position. This firework is visual only and adds no damage. Mark carriers do not emit fireworks. All cues use vanilla client resources.
+
+A note-block hi-hat plays when a mark is applied. Subsequent intervals decrease as detonation approaches, with the pitch increasing over the countdown.
+
+| Time remaining | Sound interval |
+| --- | --- |
+| More than 6 seconds | 2 seconds |
+| 4–6 seconds | 1 second |
+| 2–4 seconds | 0.5 seconds |
+| Final 2 seconds | 0.25 seconds |
+| Final four cues | 0.15 seconds |
+
+Hearing Accessibility is enabled per player through `/aste accessibility` or the settings menu. A green boss bar shows the player’s own mark. One yellow boss bar shows the earliest-expiring mark on another entity within 16 blocks. The bars omit entity names.
+
+## Lightning
+
+Charged creeper explosions and electrified mark detonations have independent lightning settings. Both default to **Blast targets only**. Targets are determined separately for each explosion at its current position.
+
+| Option | Charged creeper explosion | Electrified mark detonation |
+| --- | --- | --- |
+| Both | Creeper and blast targets | Mark carrier and blast targets |
+| Blast targets only | Blast targets | Other entities hit by the detonation |
+| Creeper only / Mark holder only | Creeper’s position | Carrier’s position |
+| Off | Lightning disabled | Lightning disabled |
+
+These bolts use vanilla lightning behavior, including damage, mob conversion, fire ignition, and effects on blocks. A charged creeper can therefore deal lightning damage during its initial explosion under the default settings.
+
+## Chain reactions
+
+Explosion and lightning chain reactions are optional and default to off. Each has a separate propagation limit and an option to skip detonation when a mark spreads. A limit of 0 means unlimited. A positive limit prioritizes the nearest eligible targets, with 1 allowing one target per explosion or per lightning bolt. Successful application of a new mark also applies knockback.
+
+After a mark ends or is removed, the entity cannot receive a chain-reaction mark for 10 game ticks, equivalent to 0.5 seconds at 20 ticks per second. It can receive another mark after this interval. If multiple sources transfer to the same target in the same game tick, the target receives one mark and one knockback, and each source counts the transfer as successful.
+
+With **Skip detonation if a mark spreads** enabled, successful propagation skips the carrier’s detonation. If no eligible target is found, the mark detonates normally. Explosion propagation is processed first. If it succeeds and skips detonation, lightning propagation does not run for that event.
+
+Lightning propagation applies to bolts directed at blast targets during an electrified mark detonation. It requires the detonation lightning option to be **Both** or **Blast targets only**. The propagation limit applies separately to each bolt.
+
+## Settings
+
+`/aste` displays the announcement. `/aste settings` opens the settings directory. Personal preferences are available to each player, and server and KQC settings require operator permission. Numeric values support manual input and increment/decrement buttons. KQC-specific commands use the `kqc_` prefix. Chain-reaction options include hover descriptions.
+
+| Scope | Setting | Default |
+| --- | --- | --- |
+| Player | Hearing Accessibility | Off |
+| Player | Dismiss announcements for me | Off |
+| Server | Announcement | On First Join, for players and operators |
+| KQC | Creeper mode | Killer Queen |
+| KQC | Explosion block damage | On |
+| KQC | Killer Queen mark limit | Unlimited (0) |
+| KQC | Mark duration | 15 seconds (300 game ticks) |
+| KQC | On charged creeper explosion | Blast targets only |
+| KQC | On charged mark detonation | Blast targets only |
+| KQC | Explosion chain reaction | Off |
+| KQC | Targets per explosion | Unlimited (0) |
+| KQC | Skip detonation if an explosion mark spreads | No |
+| KQC | Lightning chain reaction | Off |
+| KQC | Targets per bolt | Unlimited (0) |
+| KQC | Skip detonation if a lightning mark spreads | No |
+
+**Both** mode combines the initial explosion’s damage with mark application. **Vanilla** mode uses the vanilla creeper explosion. The block-damage setting also applies to initial explosions. Mark duration accepts positive integer seconds and affects newly applied marks. Announcement options are On First Join, Always, Never, and OPs Only.
+
+## Advancements
+
+The golden-carrot `aste` advancement tab contains the mod entry and command reference. The KQC branch includes three action-based advancements.
+
+| Advancement icon | Unlock condition |
+| --- | --- |
+| Milk bucket | Drink a bucket of milk while marked and remove the mark. |
+| Water bucket | Have an active mark detonate while touching water. |
+| Cod — Natural Enemy | Tame a cat. |
+
+## Gallery
+
+Captured in Minecraft with BSL shaders on a lakeside spruce bridge. The sheep retain normal AI, health, and damage. The camera follows their movement smoothly. Recordings are approximately 57 fps; embedded animations are 50 fps. Rain is visible, but weather audio is muted.
+
+| | |
+| --- | --- |
+| ![Green firework at the creeper](docs/media/creeper-mark-firework.webp)<br>**Green firework at the creeper** | ![Flashing mark at the feet](docs/media/mark-foot-ring.webp)<br>**Flashing mark at the feet** |
+| ![Charged creeper before detonation](docs/media/charged-creeper-aura.webp)<br>**Charged creeper before detonation** | ![Mark propagation between sheep](docs/media/mark-propagation.webp)<br>**Mark propagation between sheep** |
+
+### Knockback and delayed detonation
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/sunset-picnic.webp">
-  <img src="docs/media/picnic.gif" alt="A creeper marks a pink sheep. The sheep hops over to the cake before the second explosion leaves a crater." width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/mark-foot-ring.webp">
+  <img src="docs/media/marked-sheep.webp" alt="Knockback and delayed detonation" width="100%">
 </picture>
 
-Remember the Creeper that sneaks up behind you and blows up before you can react? This mod reworks Creeper behavior with deep customization to fix three things:
+The initial blast knocks the sheep back without direct explosion damage. A sparse green ring flashes with the countdown, and the mark detonates after the default 15 seconds.
 
-1. Sudden deaths from Creepers with zero counterplay
-2. Creepers falling off in the late game
-3. Mechanics that feel a bit stale after more than a decade
+[Video with sound](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/marked-sheep.mp4)
 
-In vanilla Minecraft, a surprise Creeper takes your life and your freshly built house at the same time. This mod splits getting hit from the actual detonation.
-
-By default, when a Creeper explodes, it knocks nearby entities back and leaves a 15-second mark on them instead of breaking blocks right away. Visual and sound cues play while the timer counts down, and the blast goes off wherever the marked target is when time runs out. The detonation deals the exact base damage you would have taken from that initial hit, so familiar tricks like placing a block at your feet or blocking with a shield still work.
-
-You also have clear ways to deal with the mark:
-
-- **Drink milk:** removes the mark completely.
-- **Stay in water:** cuts your base blast damage in half, and that explosion breaks no blocks.
-- **Cats and ocelots:** immune to the mark.
-
-Want to tune the challenge? OPs can turn on extra options in `/aste settings` (click **Killer Queen Creeper**):
-
-- Turn off block damage from mark explosions
-- Customize the countdown duration and mark transfer cap
-- Chain reactions, because explosion is an art
-- Charged Creeper lightning on initial hit and detonation
-- More options, including restoring initial blast damage and tuning server announcements
-
-Planned future option: **Baby Creeper**.
-
-<p align="center">
-  <a href="docs/media/sunset-picnic.webp"><img src="docs/media/sunset-picnic.webp" alt="A charged creeper and a pink sheep at a sunset picnic" width="49%"></a>
-  <a href="docs/media/charged-strike.webp"><img src="docs/media/charged-strike.webp" alt="Lightning strikes the sheep while the cake is still standing" width="49%"></a><br>
-  <a href="docs/media/waters-edge.webp"><img src="docs/media/waters-edge.webp" alt="A sheep with a charged mark standing in water beside a dock" width="49%"></a>
-  <a href="docs/media/after-the-blast.webp"><img src="docs/media/after-the-blast.webp" alt="The sheep at the edge of the crater where the cake stood" width="49%"></a>
-</p>
-
-### Chain reaction
+### Explosion chain reaction
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/chain-triptych.webp">
-  <img src="docs/media/chain-relay.gif" alt="The blast moves left to right through pink, blue, and yellow sheep." width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/mark-propagation.webp">
+  <img src="docs/media/explosion-chain-reaction.webp" alt="Explosion chain reaction" width="100%">
 </picture>
 
-Filmed with explosion chains on, one target per blast, and a two-second mark. Chain reactions are off by default.
+The mark spreads from the pink sheep to the blue sheep and then to the yellow sheep. This demonstration enables explosion chain reactions, uses three-second marks, and limits propagation to one target per explosion. Detonation is not skipped when a mark spreads.
 
-Watch the [charged creeper variant](docs/media/charged-chain-relay.gif) (flashing lightning). [Watch the high-frame-rate video](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/charged-chain-relay.mp4)
+[Video with sound](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/explosion-chain-reaction.mp4)
 
-### Quick Setup & Accessibility
-
-Drop the JAR into a **Fabric** or **Quilt** server's `mods/` folder and restart. Vanilla Java clients can join directly with no client mod or resource pack needed.
-
-- Type `/aste settings` for the clickable settings menu, or `/aste` for loaded `aste` projects.
-- Type `/aste accessibility` to turn on **Hearing Accessibility**, which adds a green bar for your own mark and an anonymous yellow bar for the soonest-detonating mark within 16 blocks.
-- Menus, messages, and the in-game **Advancements** guide (Golden Carrot tab) automatically follow each player's language: English, 简体中文, 繁體中文, and 日本語.
-
-### Technical Details
+### Charged creeper and lightning
 
 <details>
-<summary><b>Full Mechanics & Edge Cases</b></summary>
+<summary>Animation — contains flashing lightning</summary>
 
-- **Initial hit and range:** By default, a Creeper's first pop applies knockback and the mark without directly dealing explosion damage or breaking blocks. Normal Creepers check within **5 blocks**; Charged Creepers check within **8 blocks**. Solid blocks between the blast center and a target's eyes block the mark. Independent hazards like fall damage, fire, and lightning still apply.
-- **Who can be marked:** Survival and Adventure players, plus eligible living mobs (each tracked independently). Creative and Spectator players are excluded. Cats and ocelots cannot be marked, though they can still be knocked back or struck by lightning.
-- **Damage inheritance:** On initial hit, the mod records the vanilla Creeper base explosion damage (accounting for distance, exposure, and valid shield blocking). That stored base damage is applied on detonation, and armor or enchantments reduce it when the blast actually hits. Nearby bystanders take normal damage based on their distance and cover at the final blast spot.
-- **Water and milk:** Drinking milk clears the mark. Entering water does not pause the timer; if the carrier is touching water at the exact moment of detonation, their base blast damage is halved and **that explosion** breaks no blocks. Leaving water early triggers normal land detonation. Lightning keeps its vanilla behavior.
-- **Detonation and repeat hits:** Normal mark blast power is **3**; Charged mark blast power is **6**. Getting hit again while marked still applies knockback while keeping the original timer, stored damage, and blast power. A follow-up Charged Creeper hit electrifies an existing mark (adding sparks and lightning) without resetting the countdown.
-- **Audio and visual cues:** Runs on a server-side timer with no potion effects, status icons, or resource packs. Vanilla green and light-green dust falls around marked targets (with extra particles in first-person view), and electrified marks add circling blue particles and sparks. A vanilla note-block hi-hat plays when marked, then speeds up at 6s, 4s, and 2s remaining (`2s -> 1s -> 0.5s -> 0.25s -> 0.15s`) with rising pitch.
-- **Saving and clearing:** Marks and remaining ticks save with the entity. Player timers pause while offline and resume on rejoin. Mob conversions inherit existing marks. Dying, switching to Creative or Spectator, or clearing all status effects also removes the mark.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/charged-creeper-aura.webp">
+  <img src="docs/media/charged-creeper.webp" alt="Charged creeper and lightning" width="100%">
+</picture>
+
+The blue aura identifies the charged creeper. Lightning strikes the blast target, while the green firework appears at the creeper’s position. This recording uses a five-second mark; both lightning settings remain at Blast targets only.
+
+[Video with sound](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/charged-creeper.mp4)
 
 </details>
 
-<details>
-<summary><b>Default Settings & OP Controls</b></summary>
+## Installation and compatibility
 
-OPs can adjust all settings through clickable paginated menus in `/aste settings` (including custom seconds/caps and hover tooltips for chain reactions). Project-specific admin commands use the `kqc_` prefix, and full command help lives inside the in-game Advancements tab.
+Install the JAR matching the game version in the `mods/` directory of a Fabric or Quilt dedicated server, then restart the server. Vanilla clients can connect directly. Menus, messages, and advancement text follow the player’s client language.
 
-| Scope | Setting | Default & Behavior |
-| :--- | :--- | :--- |
-| Player | Hearing Accessibility | **Off**. Players can toggle visual progress bars anytime via `/aste accessibility` or the menu. |
-| Player | Hide Announcements for Me | **Off**. Hides the join announcement for that player. |
-| Server | Announcements | **First join only** (for both players and OPs). Also supports Every join, Never, or OPs only. |
-| KQC | Creeper mode | **Killer Queen**. Also supports Both (initial blast and mark) and Vanilla. |
-| KQC | Killer Queen mark limit | **Unlimited** (0). |
-| KQC | Killer Queen Griefing | **On**. Controls block damage for land mark blasts and enabled initial pops (also respects vanilla `mobGriefing`). |
-| KQC | Mark Duration | **15 seconds (300 ticks)**. Accepts any positive integer; applies to new marks. |
-| KQC | Charged Creeper Initial Lightning | **Blast targets only**. Options: All / Nearby Victims Only / Self Only / Off. |
-| KQC | Electrified Mark Detonation Lightning | **Blast targets only**. Options: All / Nearby Victims Only / Self Only / Off. |
-| KQC | Explosion Chain Reaction | **Off**. Max new marks per blast: **0** (unlimited). Skip carrier's blast on transfer: **Off**. |
-| KQC | Lightning Chain Reaction | **Off**. Max new marks per victim bolt: **0** (unlimited). Skip carrier's blast on transfer: **Off**. |
+The v1.7.46 release provides builds for `1.21.1`, `1.21.4`–`1.21.11`, `26.1`, `26.1.1`, `26.1.2`, `26.2`, and `26.3`. The 1.21.2 and 1.21.3 releases are outside this version range. Forge, NeoForge, and a standalone datapack are possible future ports.
 
-</details>
+Other `aste` projects and datapacks can declare boolean settings in `data/<namespace>/aste_settings/<setting>.json`. Definitions specify player or server scope, project grouping, and translated labels. Values are stored in scoreboards, and the settings menu paginates automatically.
 
-<details>
-<summary><b>Charged Creepers & Chain Reactions</b></summary>
+Source builds use `./gradlew build` for 1.21.4 or `python3 ports/build.py 26.3` for that port. The build requires JDK 21 for 1.21.x or JDK 25 for 26.x, and writes JARs to `build/libs/`. The developer documentation includes the settings format and build instructions. [Development documentation (Simplified Chinese)](docs/development.zh_cn.md)
 
-- **Real vanilla lightning:** Both lightning settings support `All`, `Nearby Victims Only`, `Self Only`, and `Off`.
-  - On **initial hit**, `Self` is the Creeper and `Nearby Victims` are entities hit by the pop.
-  - On **mark detonation**, `Self` is the carrier and `Nearby Victims` are determined at the final blast spot (carrying a mark indoors changes who gets struck).
-  - Bolts are real vanilla lightning, so they can deal damage, convert mobs, start fires, and affect blocks. By default, a Charged Creeper's first hit can already deal lightning damage.
-- **Chain reactions:** Both chains default to **Off** for regular survival. OPs can enable each independently with a non-negative integer cap (`0` means unlimited; `1` prioritizes the nearest eligible target per blast or per lightning bolt).
-  - By default, the carrier detonates even when a mark spreads. Enable **Skip detonation if a mark spreads** to skip the blast after a successful transfer.
-  - **Lightning Chain** only applies to bolts striking nearby victims during an electrified mark detonation (requires detonation lightning set to `All` or `Nearby Victims Only`).
-  - When both chains are active, **Explosion Chain** resolves first. If it transfers and skips the blast, Lightning Chain does not run for that round.
+## Author’s design notes
 
-</details>
+The following is a translation of aste’s original Chinese description.
 
-<details>
-<summary><b>Compatibility, Installation & Creator API</b></summary>
+> Remember the creeper that suddenly exploded behind you? This mod reworks creeper behavior and provides highly customizable settings to address the following problems.
+>
+> 1. Unpredictable sudden deaths caused by creepers.
+> 2. Vanilla creepers offer very little interaction or room for player actions.
+> 3. After more than a decade, their mechanics feel somewhat dull, with limited potential.
+>
+> — aste
 
-- **Server requirement:** Minecraft Java Edition dedicated server with **Fabric** or **Quilt**. Put the matching JAR in `mods/` and restart.
-- **Verified versions (v1.7.45, 14 releases):**
-  - `1.21.1`
-  - `1.21.4`, `1.21.5`, `1.21.6`, `1.21.7`, `1.21.8`, `1.21.9`, `1.21.10`, `1.21.11` *(Note: `1.21.2` and `1.21.3` are not supported)*
-  - `26.1`, `26.1.1`, `26.1.2`, `26.2`, `26.3`
-- **Possible future ports:** Forge, NeoForge, and a standalone datapack.
-- **Extending `/aste settings` (for mod & datapack creators):** Other `aste` projects and datapacks can declare boolean settings in server resources at `data/<namespace>/aste_settings/<setting>.json`, with personal/server scope, project grouping, and localized labels. Values sync to scoreboards and paginate automatically in the menu.
+The author has also proposed baby creepers as a possible future customization option.
 
-Build from source with `./gradlew build` for 1.21.4, or `python3 ports/build.py 26.3` for a port. Use JDK 21 for 1.21.x and JDK 25 for 26.x. JARs are written to `build/libs/`.
+## License and links
 
-</details>
+All Rights Reserved. The license permits including and redistributing Killer Queen Creeper as part of any modpack without requesting permission. All other rights are reserved. [License](LICENSE)
 
-### License & Links
+[Modrinth](https://modrinth.com/mod/killer-queen) · [Author’s website](https://www.aste2d.com) · [Other projects](https://modrinth.com/user/aste)
 
-**All Rights Reserved**
-
-> "You may freely include and redistribute Killer Queen Creeper as part of any modpack, without asking for permission."
-
-- You may include and redistribute this mod in any modpack, and share the official [Modrinth page](https://modrinth.com/mod/killer-queen).
-- Please do not reupload the files elsewhere or reuse the code or assets in other public projects without permission.
-
-<div align="center">
-
-By [**aste**](https://www.aste2d.com) · More projects on [Modrinth](https://modrinth.com/user/aste):
 [Food Balance](https://modrinth.com/datapack/food-balance) · [Mooshroom Energy](https://modrinth.com/datapack/energy) · [Apple Enchant](https://modrinth.com/datapack/apple-enchant)
-
-</div>

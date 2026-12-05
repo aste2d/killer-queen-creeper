@@ -2,9 +2,9 @@
 +++ b/build.gradle
 @@ -1,11 +1,11 @@
 -plugins { id 'fabric-loom' version '1.9.2' }
--version = '1.7.45+1.21.4'
+-version = '1.7.46+1.21.4'
 +plugins { id 'fabric-loom' version '1.10.5' }
-+version = '1.7.45+1.21.1'
++version = '1.7.46+1.21.1'
  group = 'uk.aste'
  dependencies {
 -    include modImplementation("net.fabricmc.fabric-api:fabric-api-base:0.4.54+b47eab6b04")
@@ -88,6 +88,27 @@
          return inWater ? base * 0.5F : base;
      }
  
+--- a/src/main/java/uk/aste/kqc/MarkPulse.java
++++ b/src/main/java/uk/aste/kqc/MarkPulse.java
+@@ -1,6 +1,6 @@
+ package uk.aste.kqc;
+ 
+-import net.minecraft.particle.TrailParticleEffect;
++import net.minecraft.particle.DustParticleEffect;
+ import net.minecraft.server.world.ServerWorld;
+ import net.minecraft.entity.LivingEntity;
+ import net.minecraft.util.math.Vec3d;
+@@ -13,8 +13,8 @@
+             for (int i = 0; i < 12; i++) {
+                 double angle = i * Math.PI * 2 / 12;
+                 Vec3d p = entity.getPos().add(radius * Math.cos(angle), 0.06, radius * Math.sin(angle));
+-                world.spawnParticles(viewer, new TrailParticleEffect(p, 0x10FF24, 2),
+-                    true, false, p.x, p.y, p.z, 1, 0, 0, 0, 0);
++                world.spawnParticles(viewer, new DustParticleEffect(new org.joml.Vector3f(16 / 255F, 1F, 36 / 255F), 0.6F),
++                    true, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+             }
+         }
+     }
 --- a/src/main/java/uk/aste/kqc/PackSetting.java
 +++ b/src/main/java/uk/aste/kqc/PackSetting.java
 @@ -32,7 +32,7 @@
@@ -131,7 +152,7 @@
          if (!settings.creeperExplosion()) {
              world.playSound(null, creeper.getBlockPos(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(),
 @@ -49,13 +49,13 @@
-             world.spawnParticles(ParticleTypes.POOF, origin.x, origin.y, origin.z, 32, 0.65, 0.45, 0.65, 0.12);
+             world.spawnParticles(ParticleTypes.POOF, origin.x, origin.y, origin.z, 8, 0.35, 0.25, 0.35, 0.06);
              creeper.emitGameEvent(GameEvent.EXPLODE);
          }
 -        float power = Math.max(0, explosionRadius) * (creeper.isCharged() ? 2F : 1F);
@@ -171,37 +192,6 @@
          }
          if (settings.creeperExplosion() && power > 0) {
              world.createExplosion(creeper, null, uk.aste.kqc.InitialExplosionBehavior.INSTANCE, creeper.getPos(), power, false,
---- a/src/main/java/uk/aste/kqc/mixin/LivingEntityMixin.java
-+++ b/src/main/java/uk/aste/kqc/mixin/LivingEntityMixin.java
-@@ -75,8 +75,8 @@
-     }
- 
-     @Unique private ServerBossBar kqc$bar;
--    @Unique private static final DustParticleEffect KQC_GREEN = new DustParticleEffect(0x75D946, 0.78F);
--    @Unique private static final DustParticleEffect KQC_LIME = new DustParticleEffect(0xB6F46C, 0.63F);
-+    @Unique private static final DustParticleEffect KQC_GREEN = new DustParticleEffect(new org.joml.Vector3f(117 / 255F, 217 / 255F, 70 / 255F), 0.78F);
-+    @Unique private static final DustParticleEffect KQC_LIME = new DustParticleEffect(new org.joml.Vector3f(182 / 255F, 244 / 255F, 108 / 255F), 0.63F);
- 
-     @Unique private void kqc$updateBar() {
-         if (!(kqc$entity() instanceof ServerPlayerEntity player)) return;
-@@ -112,7 +112,7 @@
-             double dz = Math.sin(angle);
-             double y = e.getBodyY(0.3 + world.random.nextDouble() * 0.4);
-             for (var viewer : viewers) {
--                world.spawnParticles(viewer, i % 2 == 0 ? KQC_GREEN : KQC_LIME, true, false,
-+                world.spawnParticles(viewer, i % 2 == 0 ? KQC_GREEN : KQC_LIME, true,
-                     e.getX() + radius * dx, y, e.getZ() + radius * dz, 0, 0.12 * dx, -1, 0.12 * dz, 0.16);
-             }
-         }
-@@ -123,7 +123,7 @@
-             Vec3d down = front.crossProduct(side);
-             double offset = world.random.nextBoolean() ? 0.34 : -0.34;
-             Vec3d cue = player.getEyePos().add(front.multiply(0.95)).add(side.multiply(offset)).add(down.multiply(0.18));
--            world.spawnParticles(player, KQC_GREEN, true, false, cue.x, cue.y, cue.z, 0, 0, -1, 0, 0.12);
-+            world.spawnParticles(player, KQC_GREEN, true, cue.x, cue.y, cue.z, 0, 0, -1, 0, 0.12);
-         }
-     }
- 
 --- a/src/main/java/uk/aste/kqc/mixin/MobConversionMixin.java
 +++ b/src/main/java/uk/aste/kqc/mixin/MobConversionMixin.java
 @@ -9,7 +9,7 @@
@@ -254,8 +244,8 @@
  {
    "schemaVersion": 1,
    "id": "kqc",
--  "version": "1.7.45+1.21.4",
-+  "version": "1.7.45+1.21.1",
+-  "version": "1.7.46+1.21.4",
++  "version": "1.7.46+1.21.1",
    "name": "Killer Queen Creeper",
    "description": "Creepers leave a timed mark that milk can disarm.",
    "environment": "server",
