@@ -57,7 +57,7 @@ Planned future option: **Baby Creeper**.
 
 Filmed with explosion chains on, one target per blast, and a two-second mark. Chain reactions are off by default.
 
-Watch the [charged creeper variant](docs/media/charged-chain-relay.gif) (flashing lightning).
+Watch the [charged creeper variant](docs/media/charged-chain-relay.gif) (flashing lightning). [Watch the high-frame-rate video](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/charged-chain-relay.mp4)
 
 ### Quick Setup & Accessibility
 

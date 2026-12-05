@@ -55,7 +55,7 @@
 
 拍摄设置：开启爆炸链式反应，每次只传一个目标，印记时长 2 秒。链式反应默认关闭。
 
-[观看高压苦力怕版](docs/media/charged-chain-relay.gif)（含闪电闪光）。
+[观看高压苦力怕版](docs/media/charged-chain-relay.gif)（含闪电闪光）。 [观看高帧率视频](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/charged-chain-relay.mp4)
 
 ### 安装与听力无障碍
 

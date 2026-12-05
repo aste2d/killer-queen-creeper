@@ -57,7 +57,7 @@
 
 撮影時は爆発の連鎖反応を有効にし、1回につき1体、マークの持続時間は2秒に設定しています。連鎖反応は初期設定では無効です。
 
-[帯電クリーパー版を見る](docs/media/charged-chain-relay.gif)（稲妻の点滅があります）。
+[帯電クリーパー版を見る](docs/media/charged-chain-relay.gif)（稲妻の点滅があります）。 [高フレームレートの動画を見る](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/charged-chain-relay.mp4)
 
 ### かんたん導入とアクセシビリティ
 

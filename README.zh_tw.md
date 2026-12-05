@@ -55,7 +55,7 @@
 
 拍攝設定：開啟爆炸鏈式反應，每次只傳給一個目標，印記持續 2 秒。鏈式反應預設關閉。
 
-[觀看高壓苦力怕版](docs/media/charged-chain-relay.gif)（含閃電閃光）。
+[觀看高壓苦力怕版](docs/media/charged-chain-relay.gif)（含閃電閃光）。 [觀看高幀率影片](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/charged-chain-relay.mp4)
 
 ### 安裝與聽力無障礙
 
