@@ -13,6 +13,8 @@ Killer Queen Creeper changes creeper explosions into delayed detonations. It run
 
 Mark duration in this video is set to 3 seconds in mod settings due to picture size limits.
 
+Read in other languages: [简体中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_cn.md) · [繁體中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_tw.md) · [日本語](https://github.com/aste2d/killer-queen-creeper/blob/main/README.ja_jp.md)
+
 ## Gameplay
 
 With the default settings, a creeper explosion knocks nearby creatures back and leaves a **15-second mark**. The initial blast deals no explosion damage and breaks no blocks. When the timer ends, the mark explodes at its carrier’s position.
@@ -185,8 +187,6 @@ Other `aste` projects and datapacks can declare boolean settings in `data/<names
 Source builds use `./gradlew build` for 1.21.4 or `python3 ports/build.py 26.3` for that port. The build requires JDK 21 for 1.21.x or JDK 25 for 26.x, and writes JARs to `build/libs/`. The developer documentation includes the settings format and build instructions. [Development documentation (Simplified Chinese)](docs/development.zh_cn.md)
 
 </details>
-
-Other languages: [English](https://github.com/aste2d/killer-queen-creeper/blob/main/README.md) · [简体中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_cn.md) · [繁體中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_tw.md) · [日本語](https://github.com/aste2d/killer-queen-creeper/blob/main/README.ja_jp.md)
 
 ## License
 

@@ -13,6 +13,8 @@ Killer Queen Creeperは、クリーパーの爆発を遅延起爆に変更する
 
 Mark duration in this video is set to 3 seconds in mod settings due to picture size limits.
 
+Read in other languages: [English](https://github.com/aste2d/killer-queen-creeper/blob/main/README.md) · [简体中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_cn.md) · [繁體中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_tw.md)
+
 ## 遊び方
 
 初期設定では、クリーパーの爆発が周囲の生き物をノックバックさせ、**15秒間のマーク**を付与する。最初の爆発では爆発ダメージもブロック破壊も発生しない。カウントダウンが終わると、所持者の現在位置でマークが起爆する。
@@ -185,8 +187,6 @@ Killer Queenモードでは、最初の爆発でノックバックとマーク�
 1.21.4向けのソースビルドは `./gradlew build`、26.3向けは `python3 ports/build.py 26.3` を使用する。1.21.xにはJDK 21、26.xにはJDK 25が必要で、JARは `build/libs/` に出力される。開発資料に設定形式とビルド手順を記載している。[開発資料（簡体字中国語）](docs/development.zh_cn.md)
 
 </details>
-
-Other languages: [English](https://github.com/aste2d/killer-queen-creeper/blob/main/README.md) · [简体中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_cn.md) · [繁體中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_tw.md) · [日本語](https://github.com/aste2d/killer-queen-creeper/blob/main/README.ja_jp.md)
 
 ## License
 

@@ -13,6 +13,8 @@
 
 Mark duration in this video is set to 3 seconds in mod settings due to picture size limits.
 
+Read in other languages: [English](https://github.com/aste2d/killer-queen-creeper/blob/main/README.md) · [简体中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_cn.md) · [日本語](https://github.com/aste2d/killer-queen-creeper/blob/main/README.ja_jp.md)
+
 ## 玩法
 
 預設設定下，苦力怕爆炸會擊退附近生物，並留下 **15 秒印記**。第一次爆炸不造成爆炸傷害，也不破壞方塊。倒數結束後，印記在攜帶者所在位置引爆。
@@ -185,8 +187,6 @@ v1.7.46 提供 `1.21.1`、`1.21.4`–`1.21.11`、`26.1`、`26.1.1`、`26.1.2`、
 1.21.4 原始碼構建使用 `./gradlew build`，26.3 移植版使用 `python3 ports/build.py 26.3`。1.21.x 使用 JDK 21，26.x 使用 JDK 25，產物位於 `build/libs/`。開發文件包含設定格式和構建說明。[開發說明（簡體中文）](docs/development.zh_cn.md)
 
 </details>
-
-Other languages: [English](https://github.com/aste2d/killer-queen-creeper/blob/main/README.md) · [简体中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_cn.md) · [繁體中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_tw.md) · [日本語](https://github.com/aste2d/killer-queen-creeper/blob/main/README.ja_jp.md)
 
 ## License
 
