@@ -13,7 +13,7 @@
   <img src="docs/media/cover.webp" alt="苦力怕偷袭与入水躲避" width="100%">
 </picture>
 
-录像中的印记时长为 3 秒。[带声音的录像](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/cover.mp4)
+Mark duration in this video is set to 3 seconds in mod settings due to picture size limits.
 
 ## 玩法
 
@@ -188,8 +188,19 @@ v1.7.46 提供 `1.21.1`、`1.21.4`–`1.21.11`、`26.1`、`26.1.1`、`26.1.2`、
 
 </details>
 
-## 许可证
+## License
 
-采用 All Rights Reserved 许可证，允许任何整合包自由收录和随包分发本模组，无需另行申请。其他权利保留。[许可证](LICENSE)
+**All Rights Reserved**
 
-[反馈问题](https://github.com/aste2d/killer-queen-creeper/issues)
+**You are free to:**
+
+- Include Killer Queen Creeper in **any modpack**.
+- Share the official [Modrinth page](https://modrinth.com/mod/killer-queen).
+- Modify the code for **personal use**.
+
+**Without permission, you may not:**
+
+- Redistribute the project or its files separately from a modpack.
+- Reuse the code or assets in another public project.
+
+See [LICENSE](https://github.com/aste2d/killer-queen-creeper/blob/main/LICENSE) for the full terms.

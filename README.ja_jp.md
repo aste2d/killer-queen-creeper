@@ -13,7 +13,7 @@ Killer Queen Creeperは、クリーパーの爆発を遅延起爆に変更する
   <img src="docs/media/cover.webp" alt="クリーパーの不意打ちと水中への退避" width="100%">
 </picture>
 
-この動画のマーク持続時間は3秒。[音声付き動画](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/cover.mp4)
+Mark duration in this video is set to 3 seconds in mod settings due to picture size limits.
 
 ## 遊び方
 
@@ -188,8 +188,19 @@ Killer Queenモードでは、最初の爆発でノックバックとマーク�
 
 </details>
 
-## ライセンス
+## License
 
-All Rights Reserved。任意のMODパックへの同梱とMODパックの一部としての再配布は、個別の許可申請なしで認められる。その他の権利は留保される。[ライセンス](LICENSE)
+**All Rights Reserved**
 
-[不具合の報告](https://github.com/aste2d/killer-queen-creeper/issues)
+**You are free to:**
+
+- Include Killer Queen Creeper in **any modpack**.
+- Share the official [Modrinth page](https://modrinth.com/mod/killer-queen).
+- Modify the code for **personal use**.
+
+**Without permission, you may not:**
+
+- Redistribute the project or its files separately from a modpack.
+- Reuse the code or assets in another public project.
+
+See [LICENSE](https://github.com/aste2d/killer-queen-creeper/blob/main/LICENSE) for the full terms.

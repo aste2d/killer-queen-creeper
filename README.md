@@ -13,7 +13,7 @@ Killer Queen Creeper changes creeper explosions into delayed detonations. It run
   <img src="docs/media/cover.webp" alt="Creeper ambush and escape into water" width="100%">
 </picture>
 
-Mark duration in this video is set to 3 seconds in mod settings due to picture size limits. [Video with sound](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/cover.mp4)
+Mark duration in this video is set to 3 seconds in mod settings due to picture size limits.
 
 ## Gameplay
 
@@ -190,6 +190,17 @@ Source builds use `./gradlew build` for 1.21.4 or `python3 ports/build.py 26.3` 
 
 ## License
 
-All Rights Reserved. The license permits including and redistributing Killer Queen Creeper as part of any modpack without requesting permission. All other rights are reserved. [License](LICENSE)
+**All Rights Reserved**
 
-[Report an issue](https://github.com/aste2d/killer-queen-creeper/issues)
+**You are free to:**
+
+- Include Killer Queen Creeper in **any modpack**.
+- Share the official [Modrinth page](https://modrinth.com/mod/killer-queen).
+- Modify the code for **personal use**.
+
+**Without permission, you may not:**
+
+- Redistribute the project or its files separately from a modpack.
+- Reuse the code or assets in another public project.
+
+See [LICENSE](https://github.com/aste2d/killer-queen-creeper/blob/main/LICENSE) for the full terms.
