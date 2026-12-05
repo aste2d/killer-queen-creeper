@@ -4,62 +4,32 @@
 
 <a href="https://modrinth.com/mod/killer-queen"><img src="https://img.shields.io/badge/Download_on-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Download on Modrinth"></a>
 
+Killer Queen Creeper changes creeper explosions into delayed detonations. It runs on the server; players can join with a vanilla client and no resource pack.
+
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/cover-still.webp">
   <img src="docs/media/cover.webp" alt="Creeper ambush and escape into water" width="100%">
 </picture>
 
-Staged demonstration with a three-second mark. The actor uses OhNyo’s skin. [Video with sound](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/cover.mp4)
+Mark duration in this video: 3 seconds. [Video with sound](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/cover.mp4)
 
-**Killer Queen Creeper (KQC)** is a server-side mod that changes creeper explosions. In the default Killer Queen mode, a creeper knocks nearby targets back and applies a timed mark. After 15 seconds, the mark detonates at its carrier’s position. Milk removes the mark, water reduces the carrier’s detonation damage, and cats and ocelots are immune to marks.
+## Gameplay
 
-| Property | Value |
-| --- | --- |
-| Author | aste |
-| Edition | Minecraft Java Edition |
-| Mod loaders | Fabric, Quilt |
-| Installation | Dedicated server |
-| Client requirements | Vanilla clients supported, no resource pack required |
-| Interface languages | English, Simplified Chinese, Traditional Chinese, Japanese |
-| License | All Rights Reserved, with permission to redistribute in any modpack |
+With the default settings, a creeper explosion knocks nearby creatures back and leaves a **15-second mark**. The initial blast deals no explosion damage and breaks no blocks. When the timer ends, the mark explodes at its carrier’s position.
 
-## Behavior
+The mark stores the damage the original blast would have dealt. Distance, cover, and shield blocking at the first blast still matter; armor and enchantments are applied when the mark detonates.
 
-### Initial explosion and marks
+- **Milk:** drink a bucket of milk to remove the mark.
+- **Water:** be in water when the mark detonates to halve its base damage to you and prevent that explosion from breaking blocks. Water does not remove the mark.
+- **Cats and ocelots:** immune to marks.
 
-In Killer Queen mode, the initial explosion applies knockback and marks. Normal creepers check targets within 5 blocks, and charged creepers within 8 blocks. A block collision between the blast center and a target’s eyes prevents the mark from being applied. Survival and Adventure players and eligible living mobs can receive marks. Cats, ocelots, Creative players, and Spectator players are excluded from marking.
+Marks affect players and other living mobs. Creative and Spectator players are not marked.
 
-The initial explosion deals no direct explosion damage and causes no block damage in this mode. Fall damage, fire, and lightning remain separate sources of damage. Cats and ocelots can still receive knockback and lightning damage.
+### Countdown and hearing accessibility
 
-Each target has its own timer. Receiving another creeper hit while marked preserves the remaining duration, stored damage, and explosion power, while applying knockback again. A subsequent charged creeper hit adds electrical effects and enables the configured detonation lightning on the existing mark.
+A ring of green points flashes at the carrier’s feet with each countdown sound. The cues become faster as detonation approaches. Blocks hide the ring. A green firework at the creeper’s position signals that it has applied a new mark; the firework itself deals no damage.
 
-### Detonation and damage
-
-When a mark is applied, the mod records the base damage calculated for the original explosion, including distance, exposure, and valid shield blocking. At detonation, this stored value is used for the carrier’s damage calculation. Damage reduction from armor and enchantments is evaluated at that time. Other entities receive explosion damage based on their distance and exposure to the detonation position.
-
-Normal marks have an explosion power of 3, and marks initially applied by charged creepers have a power of 6. Block destruction follows the mod’s block-damage setting and the vanilla mob-griefing game rule.
-
-### Removal and water
-
-Completing the consumption of a milk bucket removes an active mark. If the carrier is touching water when the mark detonates, its base explosion damage is halved and that explosion cannot destroy blocks. Entering water leaves the timer running. Lightning retains its vanilla effects.
-
-Marks are also removed on death, on switching to Creative or Spectator mode, and by clearing all status effects. Mark data and remaining ticks are saved with the entity. Player timers pause while offline and resume on login. Mob conversions inherit an active mark.
-
-### Particles, sounds, and hearing accessibility
-
-Marked entities display a sparse ring of 12 green points at their feet. The ring flashes with each countdown cue, rather than remaining visible continuously. On Minecraft 1.21.4 and later it uses full-bright vanilla trail particles, which are occluded by blocks. The 1.21.1 build uses green dust in the same ring layout; its appearance depends on lighting. Electrified marks retain blue particles and electric sparks. When a creeper successfully applies at least one new mark, one green small-ball firework appears at the creeper’s position. This firework is visual only and adds no damage. Mark carriers do not emit fireworks. All cues use vanilla client resources.
-
-A note-block hi-hat plays when a mark is applied. Subsequent intervals decrease as detonation approaches, with the pitch increasing over the countdown.
-
-| Time remaining | Sound interval |
-| --- | --- |
-| More than 6 seconds | 2 seconds |
-| 4–6 seconds | 1 second |
-| 2–4 seconds | 0.5 seconds |
-| Final 2 seconds | 0.25 seconds |
-| Final four cues | 0.15 seconds |
-
-Hearing Accessibility is enabled per player through `/aste accessibility` or the settings menu. A green boss bar shows the player’s own mark. One yellow boss bar shows the earliest-expiring mark on another entity within 16 blocks. The bars omit entity names.
+Enable **Hearing Accessibility** in `/aste settings` or with `/aste accessibility` to show a green boss bar for your own mark and one yellow bar for the next nearby mark to detonate within 16 blocks. The bars do not name the marked creatures.
 
 ## Lightning
 
@@ -76,41 +46,42 @@ These bolts use vanilla lightning behavior, including damage, mob conversion, fi
 
 ## Chain reactions
 
-Explosion and lightning chain reactions are optional and default to off. Each has a separate propagation limit and an option to skip detonation when a mark spreads. A limit of 0 means unlimited. A positive limit prioritizes the nearest eligible targets, with 1 allowing one target per explosion or per lightning bolt. Successful application of a new mark also applies knockback.
+Explosion and lightning chain reactions are **off by default**. When enabled, they spread marks to eligible targets and apply knockback. Each has its own target limit: 0 allows unlimited targets; 1 selects the nearest eligible target.
 
-After a mark ends or is removed, the entity cannot receive a chain-reaction mark for 10 game ticks, equivalent to 0.5 seconds at 20 ticks per second. It can receive another mark after this interval. If multiple sources transfer to the same target in the same game tick, the target receives one mark and one knockback, and each source counts the transfer as successful.
-
-With **Skip detonation if a mark spreads** enabled, successful propagation skips the carrier’s detonation. If no eligible target is found, the mark detonates normally. Explosion propagation is processed first. If it succeeds and skips detonation, lightning propagation does not run for that event.
-
-Lightning propagation applies to bolts directed at blast targets during an electrified mark detonation. It requires the detonation lightning option to be **Both** or **Blast targets only**. The propagation limit applies separately to each bolt.
+**Skip detonation if a mark spreads** prevents the carrier’s explosion after a successful transfer. If no eligible target is found, the mark detonates normally. Lightning propagation requires mark-detonation lightning to be set to **Both** or **Blast targets only**.
 
 ## Settings
 
-`/aste` displays the announcement. `/aste settings` opens the settings directory. Personal preferences are available to each player, and server and KQC settings require operator permission. Numeric values support manual input and increment/decrement buttons. KQC-specific commands use the `kqc_` prefix. Chain-reaction options include hover descriptions.
+Open `/aste settings` to change personal preferences or select Killer Queen Creeper. Server and mod settings require operator permission. Numeric settings have −/+ buttons and accept typed values. `/aste` shows the announcement.
+
+<details>
+<summary>Default settings</summary>
 
 | Scope | Setting | Default |
 | --- | --- | --- |
 | Player | Hearing Accessibility | Off |
 | Player | Dismiss announcements for me | Off |
 | Server | Announcement | On First Join, for players and operators |
-| KQC | Creeper mode | Killer Queen |
-| KQC | Explosion block damage | On |
-| KQC | Killer Queen mark limit | Unlimited (0) |
-| KQC | Mark duration | 15 seconds (300 game ticks) |
-| KQC | On charged creeper explosion | Blast targets only |
-| KQC | On charged mark detonation | Blast targets only |
-| KQC | Explosion chain reaction | Off |
-| KQC | Targets per explosion | Unlimited (0) |
-| KQC | Skip detonation if an explosion mark spreads | No |
-| KQC | Lightning chain reaction | Off |
-| KQC | Targets per bolt | Unlimited (0) |
-| KQC | Skip detonation if a lightning mark spreads | No |
+| Mod | Creeper mode | Killer Queen |
+| Mod | Explosion block damage | On |
+| Mod | Killer Queen mark limit | Unlimited (0) |
+| Mod | Mark duration | 15 seconds (300 game ticks) |
+| Mod | On charged creeper explosion | Blast targets only |
+| Mod | On charged mark detonation | Blast targets only |
+| Mod | Explosion chain reaction | Off |
+| Mod | Targets per explosion | Unlimited (0) |
+| Mod | Skip detonation if an explosion mark spreads | No |
+| Mod | Lightning chain reaction | Off |
+| Mod | Targets per bolt | Unlimited (0) |
+| Mod | Skip detonation if a lightning mark spreads | No |
 
 **Both** mode combines the initial explosion’s damage with mark application. **Vanilla** mode uses the vanilla creeper explosion. The block-damage setting also applies to initial explosions. Mark duration accepts positive integer seconds and affects newly applied marks. Announcement options are On First Join, Always, Never, and OPs Only.
 
+</details>
+
 ## Advancements
 
-The golden-carrot `aste` advancement tab contains the mod entry and command reference. The KQC branch includes three action-based advancements.
+The golden-carrot `aste` advancement tab contains the mod entry and command reference. The Killer Queen Creeper branch includes three action-based advancements.
 
 | Advancement icon | Unlock condition |
 | --- | --- |
@@ -120,7 +91,7 @@ The golden-carrot `aste` advancement tab contains the mod entry and command refe
 
 ## Gallery
 
-Screenshots show the current green firework and foot-ring cues. The cover above uses a three-second mark. The chain-reaction recording below shows an earlier visual version of the mod.
+Screenshots show the current green firework and foot-ring cues. The chain-reaction recording below shows an earlier visual version of the mod.
 
 | | |
 | --- | --- |
@@ -143,19 +114,7 @@ A charged creeper starts a chain reaction through the pink, blue, and yellow she
 
 </details>
 
-## Installation and compatibility
-
-Install the JAR matching the game version in the `mods/` directory of a Fabric or Quilt dedicated server, then restart the server. Vanilla clients can connect directly. Menus, messages, and advancement text follow the player’s client language.
-
-The v1.7.46 release provides builds for `1.21.1`, `1.21.4`–`1.21.11`, `26.1`, `26.1.1`, `26.1.2`, `26.2`, and `26.3`. The 1.21.2 and 1.21.3 releases are outside this version range. Forge, NeoForge, and a standalone datapack are possible future ports.
-
-Other `aste` projects and datapacks can declare boolean settings in `data/<namespace>/aste_settings/<setting>.json`. Definitions specify player or server scope, project grouping, and translated labels. Values are stored in scoreboards, and the settings menu paginates automatically.
-
-Source builds use `./gradlew build` for 1.21.4 or `python3 ports/build.py 26.3` for that port. The build requires JDK 21 for 1.21.x or JDK 25 for 26.x, and writes JARs to `build/libs/`. The developer documentation includes the settings format and build instructions. [Development documentation (Simplified Chinese)](docs/development.zh_cn.md)
-
-## Author’s design notes
-
-The following is a translation of aste’s original Chinese description.
+## From the author
 
 > Remember the creeper that suddenly exploded behind you? This mod reworks creeper behavior and provides highly customizable settings to address the following problems.
 >
@@ -167,10 +126,74 @@ The following is a translation of aste’s original Chinese description.
 
 The author has also proposed baby creepers as a possible future customization option.
 
+<details>
+<summary>Installation and compatibility</summary>
+
+Install the JAR matching the game version in the `mods/` directory of a Fabric or Quilt dedicated server, then restart the server. Vanilla clients can connect directly. Menus, messages, and advancement text follow the player’s client language. Interface languages: English, Simplified Chinese, Traditional Chinese, and Japanese.
+
+The v1.7.46 release provides builds for `1.21.1`, `1.21.4`–`1.21.11`, `26.1`, `26.1.1`, `26.1.2`, `26.2`, and `26.3`. The 1.21.2 and 1.21.3 releases are outside this version range. Forge, NeoForge, and a standalone datapack are possible future ports.
+
+</details>
+
+<details>
+<summary>Technical details</summary>
+
+### Initial explosion and marks
+
+In Killer Queen mode, the initial explosion applies knockback and marks. Normal creepers check targets within 5 blocks, and charged creepers within 8 blocks. A block collision between the blast center and a target’s eyes prevents the mark from being applied. Survival and Adventure players and eligible living mobs can receive marks. Cats, ocelots, Creative players, and Spectator players are excluded from marking.
+
+The initial explosion deals no direct explosion damage and causes no block damage in this mode. Fall damage, fire, and lightning remain separate sources of damage. Cats and ocelots can still receive knockback and lightning damage.
+
+Each target has its own timer. Receiving another creeper hit while marked preserves the remaining duration, stored damage, and explosion power, while applying knockback again. A subsequent charged creeper hit adds electrical effects and enables the configured detonation lightning on the existing mark.
+
+### Detonation and damage
+
+When a mark is applied, the mod records the base damage calculated for the original explosion, including distance, exposure, and valid shield blocking. At detonation, this stored value is used for the carrier’s damage calculation. Damage reduction from armor and enchantments is evaluated at that time. Other entities receive explosion damage based on their distance and exposure to the detonation position.
+
+Normal marks have an explosion power of 3, and marks initially applied by charged creepers have a power of 6. Block destruction follows the mod’s block-damage setting and the vanilla mob-griefing game rule.
+
+### Removal and water
+
+Marks are also removed on death, on switching to Creative or Spectator mode, and by clearing all status effects. Mark data and remaining ticks are saved with the entity. Player timers pause while offline and resume on login. Mob conversions inherit an active mark.
+
+### Particles, sounds, and hearing accessibility
+
+Marked entities display a sparse ring of 12 green points at their feet. The ring flashes with each countdown cue, rather than remaining visible continuously. On Minecraft 1.21.4 and later it uses full-bright vanilla trail particles, which are occluded by blocks. The 1.21.1 build uses green dust in the same ring layout; its appearance depends on lighting. Electrified marks retain blue particles and electric sparks. When a creeper successfully applies at least one new mark, one green small-ball firework appears at the creeper’s position. This firework is visual only and adds no damage. Mark carriers do not emit fireworks. All cues use vanilla client resources.
+
+A note-block hi-hat plays when a mark is applied. Subsequent intervals decrease as detonation approaches, with the pitch increasing over the countdown.
+
+| Time remaining | Sound interval |
+| --- | --- |
+| More than 6 seconds | 2 seconds |
+| 4–6 seconds | 1 second |
+| 2–4 seconds | 0.5 seconds |
+| Final 2 seconds | 0.25 seconds |
+| Final four cues | 0.15 seconds |
+
+### Chain reactions
+
+Explosion and lightning chain reactions are optional and default to off. Each has a separate propagation limit and an option to skip detonation when a mark spreads. A limit of 0 means unlimited. A positive limit prioritizes the nearest eligible targets, with 1 allowing one target per explosion or per lightning bolt. Successful application of a new mark also applies knockback.
+
+After a mark ends or is removed, the entity cannot receive a chain-reaction mark for 10 game ticks, equivalent to 0.5 seconds at 20 ticks per second. It can receive another mark after this interval. If multiple sources transfer to the same target in the same game tick, the target receives one mark and one knockback, and each source counts the transfer as successful.
+
+With **Skip detonation if a mark spreads** enabled, successful propagation skips the carrier’s detonation. If no eligible target is found, the mark detonates normally. Explosion propagation is processed first. If it succeeds and skips detonation, lightning propagation does not run for that event.
+
+Lightning propagation applies to bolts directed at blast targets during an electrified mark detonation. It requires the detonation lightning option to be **Both** or **Blast targets only**. The propagation limit applies separately to each bolt.
+
+### Settings integration and builds
+
+Other `aste` projects and datapacks can declare boolean settings in `data/<namespace>/aste_settings/<setting>.json`. Definitions specify player or server scope, project grouping, and translated labels. Values are stored in scoreboards, and the settings menu paginates automatically.
+
+Source builds use `./gradlew build` for 1.21.4 or `python3 ports/build.py 26.3` for that port. The build requires JDK 21 for 1.21.x or JDK 25 for 26.x, and writes JARs to `build/libs/`. The developer documentation includes the settings format and build instructions. [Development documentation (Simplified Chinese)](docs/development.zh_cn.md)
+
+</details>
+
 ## License and links
 
 All Rights Reserved. The license permits including and redistributing Killer Queen Creeper as part of any modpack without requesting permission. All other rights are reserved. [License](LICENSE)
 
 [Modrinth](https://modrinth.com/mod/killer-queen) · [Author’s website](https://www.aste2d.com) · [Other projects](https://modrinth.com/user/aste)
+
+[Discord](https://discord.gg/EDyrpjbCv4) · [Report an issue](https://github.com/aste2d/killer-queen-creeper/issues)
 
 [Food Balance](https://modrinth.com/datapack/food-balance) · [Mooshroom Energy](https://modrinth.com/datapack/energy) · [Apple Enchant](https://modrinth.com/datapack/apple-enchant)
