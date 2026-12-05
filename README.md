@@ -57,6 +57,8 @@ Planned future option: **Baby Creeper**.
 
 Filmed with explosion chains on, one target per blast, and a two-second mark. Chain reactions are off by default.
 
+Watch the [charged creeper variant](docs/media/charged-chain-relay.gif) (flashing lightning).
+
 ### Quick Setup & Accessibility
 
 Drop the JAR into a **Fabric** or **Quilt** server's `mods/` folder and restart. Vanilla Java clients can join directly with no client mod or resource pack needed.
