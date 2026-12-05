@@ -1,7 +1,5 @@
 # Killer Queen Creeper
 
-[English](README.md) · [简体中文](README.zh_cn.md) · [繁體中文](README.zh_tw.md) · [日本語](README.ja_jp.md)
-
 <a href="https://modrinth.com/mod/killer-queen"><img src="https://img.shields.io/badge/Download_on-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Download on Modrinth"></a>
 <a href="https://discord.gg/EDyrpjbCv4"><img src="https://img.shields.io/badge/Join-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join Discord"></a>
 <a href="https://github.com/aste2d/killer-queen-creeper"><img src="https://img.shields.io/badge/Star_on-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="Star on GitHub"></a>
@@ -187,6 +185,8 @@ Killer Queenモードでは、最初の爆発でノックバックとマーク�
 1.21.4向けのソースビルドは `./gradlew build`、26.3向けは `python3 ports/build.py 26.3` を使用する。1.21.xにはJDK 21、26.xにはJDK 25が必要で、JARは `build/libs/` に出力される。開発資料に設定形式とビルド手順を記載している。[開発資料（簡体字中国語）](docs/development.zh_cn.md)
 
 </details>
+
+Other languages: [English](https://github.com/aste2d/killer-queen-creeper/blob/main/README.md) · [简体中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_cn.md) · [繁體中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_tw.md) · [日本語](https://github.com/aste2d/killer-queen-creeper/blob/main/README.ja_jp.md)
 
 ## License
 

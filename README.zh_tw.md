@@ -1,7 +1,5 @@
 # 殺手皇后苦力怕
 
-[English](README.md) · [简体中文](README.zh_cn.md) · [繁體中文](README.zh_tw.md) · [日本語](README.ja_jp.md)
-
 <a href="https://modrinth.com/mod/killer-queen"><img src="https://img.shields.io/badge/Download_on-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Download on Modrinth"></a>
 <a href="https://discord.gg/EDyrpjbCv4"><img src="https://img.shields.io/badge/Join-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join Discord"></a>
 <a href="https://github.com/aste2d/killer-queen-creeper"><img src="https://img.shields.io/badge/Star_on-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="Star on GitHub"></a>
@@ -187,6 +185,8 @@ v1.7.46 提供 `1.21.1`、`1.21.4`–`1.21.11`、`26.1`、`26.1.1`、`26.1.2`、
 1.21.4 原始碼構建使用 `./gradlew build`，26.3 移植版使用 `python3 ports/build.py 26.3`。1.21.x 使用 JDK 21，26.x 使用 JDK 25，產物位於 `build/libs/`。開發文件包含設定格式和構建說明。[開發說明（簡體中文）](docs/development.zh_cn.md)
 
 </details>
+
+Other languages: [English](https://github.com/aste2d/killer-queen-creeper/blob/main/README.md) · [简体中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_cn.md) · [繁體中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_tw.md) · [日本語](https://github.com/aste2d/killer-queen-creeper/blob/main/README.ja_jp.md)
 
 ## License
 

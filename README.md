@@ -1,7 +1,5 @@
 # Killer Queen Creeper
 
-[English](README.md) · [简体中文](README.zh_cn.md) · [繁體中文](README.zh_tw.md) · [日本語](README.ja_jp.md)
-
 <a href="https://modrinth.com/mod/killer-queen"><img src="https://img.shields.io/badge/Download_on-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Download on Modrinth"></a>
 <a href="https://discord.gg/EDyrpjbCv4"><img src="https://img.shields.io/badge/Join-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join Discord"></a>
 <a href="https://github.com/aste2d/killer-queen-creeper"><img src="https://img.shields.io/badge/Star_on-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="Star on GitHub"></a>
@@ -187,6 +185,8 @@ Other `aste` projects and datapacks can declare boolean settings in `data/<names
 Source builds use `./gradlew build` for 1.21.4 or `python3 ports/build.py 26.3` for that port. The build requires JDK 21 for 1.21.x or JDK 25 for 26.x, and writes JARs to `build/libs/`. The developer documentation includes the settings format and build instructions. [Development documentation (Simplified Chinese)](docs/development.zh_cn.md)
 
 </details>
+
+Other languages: [English](https://github.com/aste2d/killer-queen-creeper/blob/main/README.md) · [简体中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_cn.md) · [繁體中文](https://github.com/aste2d/killer-queen-creeper/blob/main/README.zh_tw.md) · [日本語](https://github.com/aste2d/killer-queen-creeper/blob/main/README.ja_jp.md)
 
 ## License
 
