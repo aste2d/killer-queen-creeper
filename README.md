@@ -13,7 +13,7 @@ Killer Queen Creeper changes creeper explosions into delayed detonations. It run
   <img src="docs/media/cover.webp" alt="Creeper ambush and escape into water" width="100%">
 </picture>
 
-Mark duration in this video: 3 seconds. [Video with sound](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/cover.mp4)
+Mark duration in this video is set to 3 seconds in mod settings due to picture size limits. [Video with sound](https://raw.githubusercontent.com/aste2d/killer-queen-creeper/main/docs/media/cover.mp4)
 
 ## Gameplay
 
