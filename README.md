@@ -3,6 +3,8 @@
 [English](README.md) · [简体中文](README.zh_cn.md) · [繁體中文](README.zh_tw.md) · [日本語](README.ja_jp.md)
 
 <a href="https://modrinth.com/mod/killer-queen"><img src="https://img.shields.io/badge/Download_on-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Download on Modrinth"></a>
+<a href="https://discord.gg/EDyrpjbCv4"><img src="https://img.shields.io/badge/Join-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join Discord"></a>
+<a href="https://github.com/aste2d/killer-queen-creeper"><img src="https://img.shields.io/badge/Star_on-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="Star on GitHub"></a>
 
 Killer Queen Creeper changes creeper explosions into delayed detonations. It runs on the server; players can join with a vanilla client and no resource pack.
 
@@ -114,17 +116,15 @@ A charged creeper starts a chain reaction through the pink, blue, and yellow she
 
 </details>
 
-## From the author
+## Design intent
 
-> Remember the creeper that suddenly exploded behind you? This mod reworks creeper behavior and provides highly customizable settings to address the following problems.
->
-> 1. Unpredictable sudden deaths caused by creepers.
-> 2. Vanilla creepers offer very little interaction or room for player actions.
-> 3. After more than a decade, their mechanics feel somewhat dull, with limited potential.
->
-> — aste
+Remember the creeper that suddenly exploded behind you? This mod reworks creeper behavior and provides highly customizable settings to address the following problems.
 
-The author has also proposed baby creepers as a possible future customization option.
+1. Unpredictable sudden deaths caused by creepers.
+2. Vanilla creepers offer very little interaction or room for player actions.
+3. After more than a decade, their mechanics feel somewhat dull, with limited potential.
+
+I may add baby creepers as a configurable option in a future version.
 
 <details>
 <summary>Installation and compatibility</summary>
@@ -188,12 +188,8 @@ Source builds use `./gradlew build` for 1.21.4 or `python3 ports/build.py 26.3` 
 
 </details>
 
-## License and links
+## License
 
 All Rights Reserved. The license permits including and redistributing Killer Queen Creeper as part of any modpack without requesting permission. All other rights are reserved. [License](LICENSE)
 
-[Modrinth](https://modrinth.com/mod/killer-queen) · [Author’s website](https://www.aste2d.com) · [Other projects](https://modrinth.com/user/aste)
-
-[Discord](https://discord.gg/EDyrpjbCv4) · [Report an issue](https://github.com/aste2d/killer-queen-creeper/issues)
-
-[Food Balance](https://modrinth.com/datapack/food-balance) · [Mooshroom Energy](https://modrinth.com/datapack/energy) · [Apple Enchant](https://modrinth.com/datapack/apple-enchant)
+[Report an issue](https://github.com/aste2d/killer-queen-creeper/issues)

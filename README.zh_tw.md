@@ -3,6 +3,8 @@
 [English](README.md) · [简体中文](README.zh_cn.md) · [繁體中文](README.zh_tw.md) · [日本語](README.ja_jp.md)
 
 <a href="https://modrinth.com/mod/killer-queen"><img src="https://img.shields.io/badge/Download_on-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Download on Modrinth"></a>
+<a href="https://discord.gg/EDyrpjbCv4"><img src="https://img.shields.io/badge/Join-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join Discord"></a>
+<a href="https://github.com/aste2d/killer-queen-creeper"><img src="https://img.shields.io/badge/Star_on-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="Star on GitHub"></a>
 
 殺手皇后苦力怕將苦力怕的爆炸改為延時引爆。模組只需安裝在伺服器端，玩家使用原版用戶端即可加入，無需資源包。
 
@@ -114,17 +116,15 @@
 
 </details>
 
-## 作者的話
+## 設計初衷
 
-> 還記得那個突然在你背後爆炸的苦力怕嗎？這個模組重做了苦力怕的行為，並提供高度自定義的設定，可以解決以下問題：
->
-> 1. 苦力怕導致的無法預料的猝死
-> 2. 原版的苦力怕基本沒什麼互動和操作空間
-> 3. 十幾年後它們的機制看起來有點無聊，上限也比較低
->
-> ——aste
+還記得那個突然在你背後爆炸的苦力怕嗎？這個模組重做了苦力怕的行為，並提供高度自定義的設定，可以解決以下問題：
 
-作者還提出過將幼年苦力怕（baby creeper）作為未來可能加入的自定義功能。
+1. 苦力怕導致的無法預料的猝死
+2. 原版的苦力怕基本沒什麼互動和操作空間
+3. 十幾年後它們的機制看起來有點無聊，上限也比較低
+
+未來我可能會加入幼年苦力怕（baby creeper）這項可選功能。
 
 <details>
 <summary>安裝與相容性</summary>
@@ -188,12 +188,8 @@ v1.7.46 提供 `1.21.1`、`1.21.4`–`1.21.11`、`26.1`、`26.1.1`、`26.1.2`、
 
 </details>
 
-## 許可證與連結
+## 許可證
 
 採用 All Rights Reserved 許可證，允許任何整合包自由收錄和隨包分發本模組，無需另行申請。其他權利保留。[許可證](LICENSE)
 
-[Modrinth](https://modrinth.com/mod/killer-queen) · [作者網站](https://www.aste2d.com) · [其他作品](https://modrinth.com/user/aste)
-
-[Discord](https://discord.gg/EDyrpjbCv4) · [回報問題](https://github.com/aste2d/killer-queen-creeper/issues)
-
-[Food Balance](https://modrinth.com/datapack/food-balance) · [Mooshroom Energy](https://modrinth.com/datapack/energy) · [Apple Enchant](https://modrinth.com/datapack/apple-enchant)
+[回報問題](https://github.com/aste2d/killer-queen-creeper/issues)

@@ -3,6 +3,8 @@
 [English](README.md) · [简体中文](README.zh_cn.md) · [繁體中文](README.zh_tw.md) · [日本語](README.ja_jp.md)
 
 <a href="https://modrinth.com/mod/killer-queen"><img src="https://img.shields.io/badge/Download_on-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Download on Modrinth"></a>
+<a href="https://discord.gg/EDyrpjbCv4"><img src="https://img.shields.io/badge/Join-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join Discord"></a>
+<a href="https://github.com/aste2d/killer-queen-creeper"><img src="https://img.shields.io/badge/Star_on-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="Star on GitHub"></a>
 
 Killer Queen Creeperは、クリーパーの爆発を遅延起爆に変更するMOD。サーバー側に導入するだけで、バニラクライアントから参加できる。リソースパックは不要。
 
@@ -114,17 +116,15 @@ Killer Queen Creeperは、クリーパーの爆発を遅延起爆に変更する
 
 </details>
 
-## 作者より
+## 制作のきっかけ
 
-> 突然背後で爆発したクリーパーを覚えていますか？このMODはクリーパーの挙動を作り直し、細かい設定を用意することで、次の問題に対応します。
->
-> 1. クリーパーによる予測できない突然死。
-> 2. バニラのクリーパーには、関わり方やプレイヤーが工夫できる余地がほとんどないこと。
-> 3. 十数年が経ち、その仕組みが少し退屈に感じられ、可能性の上限も低いこと。
->
-> — aste
+突然背後で爆発したクリーパーを覚えていますか？このMODはクリーパーの挙動を作り直し、細かい設定を用意することで、次の問題に対応します。
 
-作者は今後追加する可能性のある設定として、子供のクリーパー（baby creeper）も挙げている。
+1. クリーパーによる予測できない突然死。
+2. バニラのクリーパーには、関わり方やプレイヤーが工夫できる余地がほとんどないこと。
+3. 十数年が経ち、その仕組みが少し退屈に感じられ、可能性の上限も低いこと。
+
+今後、子供のクリーパー（baby creeper）を設定で追加できる機能も検討している。
 
 <details>
 <summary>導入と互換性</summary>
@@ -188,12 +188,8 @@ Killer Queenモードでは、最初の爆発でノックバックとマーク�
 
 </details>
 
-## ライセンスとリンク
+## ライセンス
 
 All Rights Reserved。任意のMODパックへの同梱とMODパックの一部としての再配布は、個別の許可申請なしで認められる。その他の権利は留保される。[ライセンス](LICENSE)
 
-[Modrinth](https://modrinth.com/mod/killer-queen) · [作者のウェブサイト](https://www.aste2d.com) · [その他の作品](https://modrinth.com/user/aste)
-
-[Discord](https://discord.gg/EDyrpjbCv4) · [不具合の報告](https://github.com/aste2d/killer-queen-creeper/issues)
-
-[Food Balance](https://modrinth.com/datapack/food-balance) · [Mooshroom Energy](https://modrinth.com/datapack/energy) · [Apple Enchant](https://modrinth.com/datapack/apple-enchant)
+[不具合の報告](https://github.com/aste2d/killer-queen-creeper/issues)
