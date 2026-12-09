@@ -3,13 +3,14 @@
 <a href="https://modrinth.com/mod/killer-queen"><img src="https://img.shields.io/badge/Download_on-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Download on Modrinth"></a>
 <a href="https://discord.gg/EDyrpjbCv4"><img src="https://img.shields.io/badge/Join-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join Discord"></a>
 <a href="https://github.com/aste2d/killer-queen-creeper"><img src="https://img.shields.io/badge/Star_on-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="Star on GitHub"></a>
-
-Killer Queen Creeper changes creeper explosions into delayed detonations. It runs on the server; players can join with a vanilla client and no resource pack.
+<a href="https://ko-fi.com/aste2d"><img src="https://img.shields.io/badge/Support_on-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi"></a>
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/cover-still.webp">
   <img src="docs/media/cover.webp" alt="Creeper ambush and escape into water" width="100%">
 </picture>
+
+Killer Queen Creeper changes creeper explosions into delayed detonations. It runs on the server; players can join with a vanilla client and no resource pack.
 
 Mark duration in this video is set to 3 seconds in mod settings due to picture size limits.
 

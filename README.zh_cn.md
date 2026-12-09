@@ -3,13 +3,14 @@
 <a href="https://modrinth.com/mod/killer-queen"><img src="https://img.shields.io/badge/Download_on-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white" alt="Download on Modrinth"></a>
 <a href="https://discord.gg/EDyrpjbCv4"><img src="https://img.shields.io/badge/Join-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join Discord"></a>
 <a href="https://github.com/aste2d/killer-queen-creeper"><img src="https://img.shields.io/badge/Star_on-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="Star on GitHub"></a>
-
-杀手皇后苦力怕将苦力怕的爆炸改为延时引爆。模组仅需安装在服务端，玩家使用原版客户端即可加入，无需资源包。
+<a href="https://ko-fi.com/aste2d"><img src="https://img.shields.io/badge/Support_on-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi"></a>
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/cover-still.webp">
   <img src="docs/media/cover.webp" alt="苦力怕偷袭与入水躲避" width="100%">
 </picture>
+
+杀手皇后苦力怕将苦力怕的爆炸改为延时引爆。模组仅需安装在服务端，玩家使用原版客户端即可加入，无需资源包。
 
 Mark duration in this video is set to 3 seconds in mod settings due to picture size limits.
 
