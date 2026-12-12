@@ -1,0 +1,210 @@
+--- a/build.gradle
++++ b/build.gradle
+@@ -1,10 +1,10 @@
+ plugins { id 'net.fabricmc.fabric-loom' version '1.19.7' }
+-version = '1.7.46+26.3'
++version = '1.7.46+26.4'
+ group = 'uk.aste'
+ dependencies {
+-    minecraft 'com.mojang:minecraft:26.3'
++    minecraft 'com.mojang:minecraft:26.4'
+     implementation 'net.fabricmc:fabric-loader:0.20.1'
+-    include implementation('net.fabricmc.fabric-api:fabric-api-base:2.1.0+83db0abb5d')
+-    include implementation('net.fabricmc.fabric-api:fabric-resource-loader-v1:3.1.2+5d24f3835d')
++    include implementation('net.fabricmc.fabric-api:fabric-api-base:2.1.2+59cb0b3b72')
++    include implementation('net.fabricmc.fabric-api:fabric-resource-loader-v1:3.1.8+3a27814372')
+ }
+ java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+--- a/src/main/java/uk/aste/kqc/BlastShield.java
++++ b/src/main/java/uk/aste/kqc/BlastShield.java
+@@ -22,8 +22,8 @@
+             var delta = origin.subtract(target.position());
+             var direction = new Vec3(delta.x, 0, delta.z).normalize();
+             var facing = target.calculateViewVector(0, target.getYHeadRot());
+-            angle = Math.acos(Mth.clamp(direction.dot(facing), -1, 1));
++            angle = Math.acos(Math.clamp(direction.dot(facing), -1, 1));
+         }
+-        return Math.max(0, damage - block.resolveBlockedDamage(source, damage, angle));
++        return Math.max(0, damage - block.resolveBlockedDamage(source, damage, angle).orElse(0f));
+     }
+ }
+--- a/src/main/java/uk/aste/kqc/SettingsMenu.java
++++ b/src/main/java/uk/aste/kqc/SettingsMenu.java
+@@ -23,7 +23,7 @@
+         player.sendSystemMessage(Component.literal("\n".repeat(20)), false);
+         // Give each visible row its own chat component and preserve the style of each clickable span.
+         var row = Component.empty();
+-        menu.visit((style, span) -> {
++        menu.visitWithoutResult((style, span) -> {
+             String[] fragments = span.split("\\n", -1);
+             for (int i = 0; i < fragments.length; i++) {
+                 if (i > 0) {
+--- a/src/main/java/uk/aste/kqc/mixin/AccessCommandsMixin.java
++++ b/src/main/java/uk/aste/kqc/mixin/AccessCommandsMixin.java
+@@ -1,6 +1,6 @@
+ package uk.aste.kqc.mixin;
+ 
+-import com.mojang.brigadier.arguments.IntegerArgumentType;
++import net.minecraft.commands.arguments.IntegerArgument;
+ import uk.aste.kqc.SettingsMenu;
+ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+ import net.minecraft.commands.CommandBuildContext;
+@@ -18,36 +18,36 @@
+ 
+ @Mixin(Commands.class)
+ abstract class AccessCommandsMixin {
+-    @Inject(method = "<init>", at = @At("RETURN"))
+-    private void kqc$commands(Commands.CommandSelection env, CommandBuildContext registry, CallbackInfo ci) {
+-        ((Commands)(Object)this).getDispatcher().register(Commands.literal("aste")
++    @Inject(method = "registerVanillaCommands", at = @At("RETURN"))
++    private static void kqc$commands(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher, Commands.CommandSelection env, CommandBuildContext registry, CallbackInfo ci) {
++        dispatcher.register(Commands.literal("aste")
+             .then(Commands.literal("notice").executes(ctx -> kqc$notice(ctx.getSource())))
+-            .then(Commands.literal("kqc_mark_duration").requires(AccessCommandsMixin::kqc$isAdmin)
+-                .then(Commands.argument("seconds", IntegerArgumentType.integer(1, AnnouncementSettings.MAX_MARK_SECONDS)).executes(ctx -> {
++            .then(Commands.literal("kqc_mark_duration").requires(net.minecraft.commands.Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
++                .then(Commands.argument("seconds", IntegerArgument.integer(1, AnnouncementSettings.MAX_MARK_SECONDS)).executes(ctx -> {
+                     var source = ctx.getSource();
+-                    int seconds = IntegerArgumentType.getInteger(ctx, "seconds");
++                    int seconds = IntegerArgument.getInteger(ctx, "seconds");
+                     AnnouncementSettings.get(source.getServer()).setMarkSeconds(seconds);
+                     if (source.getEntity() instanceof ServerPlayer player) SettingsMenu.show(player, 2);
+                     else source.sendSuccess(() -> Component.literal(seconds + " s"), false);
+                     return 1;
+                 })))
+             .then(kqc$creeperModes())
+-            .then(Commands.literal("kqc_mark_limit").requires(AccessCommandsMixin::kqc$isAdmin)
+-                .then(Commands.argument("count", IntegerArgumentType.integer(0)).executes(ctx -> {
++            .then(Commands.literal("kqc_mark_limit").requires(net.minecraft.commands.Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
++                .then(Commands.argument("count", IntegerArgument.integer(0)).executes(ctx -> {
+                     var source = ctx.getSource();
+-                    AnnouncementSettings.get(source.getServer()).setInitialLimit(IntegerArgumentType.getInteger(ctx, "count"));
++                    AnnouncementSettings.get(source.getServer()).setInitialLimit(IntegerArgument.getInteger(ctx, "count"));
+                     if (source.getEntity() instanceof ServerPlayer player) SettingsMenu.show(player, 2);
+                     return 1;
+                 })))
+             .then(kqc$lightningModes()).then(kqc$chainRules())
+-            .then(Commands.literal("kqc_creeper_explosion").requires(AccessCommandsMixin::kqc$isAdmin)
++            .then(Commands.literal("kqc_creeper_explosion").requires(net.minecraft.commands.Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
+                 .then(Commands.literal("enable").executes(ctx -> kqc$creeperExplosion(ctx.getSource(), true)))
+                 .then(Commands.literal("disable").executes(ctx -> kqc$creeperExplosion(ctx.getSource(), false))))
+-            .then(Commands.literal("kqc_griefing").requires(AccessCommandsMixin::kqc$isAdmin)
++            .then(Commands.literal("kqc_griefing").requires(net.minecraft.commands.Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
+                 .then(Commands.literal("enable").executes(ctx -> kqc$griefing(ctx.getSource(), true)))
+                 .then(Commands.literal("disable").executes(ctx -> kqc$griefing(ctx.getSource(), false))))
+             .then(Commands.literal("announcement").executes(ctx -> kqc$notice(ctx.getSource()))
+-                .then(Commands.literal("settings").requires(AccessCommandsMixin::kqc$isAdmin).executes(ctx -> {
++                .then(Commands.literal("settings").requires(net.minecraft.commands.Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))).executes(ctx -> {
+                     var player = ctx.getSource().getPlayerOrException();
+                     HearingAccess.of(player).policies(player);
+                     return 1;
+@@ -66,16 +66,16 @@
+                 SettingsMenu.openKqc(ctx.getSource().getPlayerOrException());
+                 return 1;
+             })).then(Commands.literal("project").then(Commands.argument("project", IdentifierArgument.id())
+-                .then(Commands.argument("page", IntegerArgumentType.integer(1)).executes(ctx -> {
++                .then(Commands.argument("page", IntegerArgument.integer(1)).executes(ctx -> {
+                     SettingsMenu.projectPage(ctx.getSource().getPlayerOrException(), IdentifierArgument.getId(ctx, "project"),
+-                        IntegerArgumentType.getInteger(ctx, "page"));
+-                    return 1;
+-                })))).then(Commands.literal("directory").then(Commands.argument("number", IntegerArgumentType.integer(1))
++                        IntegerArgument.getInteger(ctx, "page"));
++                    return 1;
++                })))).then(Commands.literal("directory").then(Commands.argument("number", IntegerArgument.integer(1))
+                 .executes(ctx -> {
+-                    SettingsMenu.directory(ctx.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(ctx, "number"));
+-                    return 1;
+-                }))).then(Commands.argument("page", IntegerArgumentType.integer(1)).executes(ctx -> {
+-                SettingsMenu.show(ctx.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(ctx, "page"));
++                    SettingsMenu.directory(ctx.getSource().getPlayerOrException(), IntegerArgument.getInteger(ctx, "number"));
++                    return 1;
++                }))).then(Commands.argument("page", IntegerArgument.integer(1)).executes(ctx -> {
++                SettingsMenu.show(ctx.getSource().getPlayerOrException(), IntegerArgument.getInteger(ctx, "page"));
+                 return 1;
+             })).then(Commands.literal("entry").then(Commands.argument("id", IdentifierArgument.id())
+                 .then(kqc$entryValue("enable", true)).then(kqc$entryValue("disable", false)))))
+@@ -91,7 +91,7 @@
+     }
+ 
+     @Unique private static LiteralArgumentBuilder<CommandSourceStack> kqc$creeperModes() {
+-        var branch = Commands.literal("kqc_mode").requires(AccessCommandsMixin::kqc$isAdmin);
++        var branch = Commands.literal("kqc_mode").requires(net.minecraft.commands.Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)));
+         for (var mode : AnnouncementSettings.CreeperMode.values()) {
+             branch.then(Commands.literal(mode.name().toLowerCase(java.util.Locale.ROOT)).executes(ctx -> {
+                 var source = ctx.getSource();
+@@ -109,7 +109,7 @@
+     }
+ 
+     @Unique private static LiteralArgumentBuilder<CommandSourceStack> kqc$lightningModes() {
+-        var branch = Commands.literal("kqc_lightning").requires(AccessCommandsMixin::kqc$isAdmin);
++        var branch = Commands.literal("kqc_lightning").requires(net.minecraft.commands.Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)));
+         for (var stage : AnnouncementSettings.Stage.values()) {
+             var stageBranch = Commands.literal(stage.id());
+             for (var mode : AnnouncementSettings.Lightning.values()) {
+@@ -127,7 +127,7 @@
+     }
+ 
+     @Unique private static LiteralArgumentBuilder<CommandSourceStack> kqc$chainRules() {
+-        var root = Commands.literal("kqc_fusion").requires(AccessCommandsMixin::kqc$isAdmin);
++        var root = Commands.literal("kqc_fusion").requires(net.minecraft.commands.Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)));
+         for (var channel : AnnouncementSettings.Channel.values()) {
+             var branch = Commands.literal(channel.id());
+             var skip = Commands.literal("skip");
+@@ -138,8 +138,8 @@
+                 skip.then(Commands.literal(name).executes(ctx ->
+                     kqc$setRule(ctx.getSource(), channel, rule -> rule.withSkip(value))));
+             }
+-            branch.then(skip).then(Commands.literal("limit").then(Commands.argument("count", IntegerArgumentType.integer(0))
+-                .executes(ctx -> kqc$setRule(ctx.getSource(), channel, rule -> rule.withLimit(IntegerArgumentType.getInteger(ctx, "count"))))));
++            branch.then(skip).then(Commands.literal("limit").then(Commands.argument("count", IntegerArgument.integer(0))
++                .executes(ctx -> kqc$setRule(ctx.getSource(), channel, rule -> rule.withLimit(IntegerArgument.getInteger(ctx, "count"))))));
+             root.then(branch);
+         }
+         return root;
+@@ -162,7 +162,7 @@
+ 
+     @Unique private static boolean kqc$isAdmin(CommandSourceStack source) {
+         return source.getEntity() instanceof ServerPlayer player
+-            ? AnnouncementSettings.isOp(player) : Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(source);
++            ? AnnouncementSettings.isOp(player) : source.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
+     }
+ 
+     @Unique private static int kqc$creeperExplosion(CommandSourceStack source, boolean enabled) {
+@@ -194,7 +194,7 @@
+     }
+ 
+     @Unique private static LiteralArgumentBuilder<CommandSourceStack> kqc$presets() {
+-        var branch = Commands.literal("show").requires(AccessCommandsMixin::kqc$isAdmin);
++        var branch = Commands.literal("show").requires(net.minecraft.commands.Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)));
+         for (var preset : AnnouncementSettings.Preset.values()) {
+             branch.then(Commands.literal(preset.id()).executes(ctx -> {
+                 var source = ctx.getSource();
+@@ -209,7 +209,7 @@
+     }
+ 
+     @Unique private static LiteralArgumentBuilder<CommandSourceStack> kqc$policy(String audience, boolean op) {
+-        var branch = Commands.literal(audience).requires(AccessCommandsMixin::kqc$isAdmin);
++        var branch = Commands.literal(audience).requires(net.minecraft.commands.Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)));
+         for (var mode : AnnouncementSettings.Mode.values()) {
+             branch.then(Commands.literal(mode.id()).executes(ctx -> {
+                 var source = ctx.getSource();
+--- a/src/main/resources/fabric.mod.json
++++ b/src/main/resources/fabric.mod.json
+@@ -1,7 +1,7 @@
+ {
+   "schemaVersion": 1,
+   "id": "kqc",
+-  "version": "1.7.46+26.3",
++  "version": "1.7.46+26.4",
+   "name": "Killer Queen Creeper",
+   "description": "Creepers leave a timed mark that milk can disarm.",
+   "environment": "server",
+@@ -10,7 +10,7 @@
+   ],
+   "depends": {
+     "fabricloader": ">=0.19.5",
+-    "minecraft": "26.3",
++    "minecraft": "26.4",
+     "java": ">=25"
+   },
+   "authors": [
